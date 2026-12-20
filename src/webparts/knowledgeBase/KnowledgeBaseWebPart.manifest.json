@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx/client-side-web-part-manifest.schema.json",
+  "id": "5a997f0d-7825-4e32-9020-9763abd6a6ad",
+  "alias": "KnowledgeBaseWebPart",
+  "componentType": "WebPart",
+
+  // The "*" signifies that the version should be taken from the package.json
+  "version": "*",
+  "manifestVersion": 2,
+
+  "requiresCustomScript": false,
+  "supportedHosts": ["SharePointWebPart", "SharePointFullPage", "TeamsTab", "TeamsPersonalApp"],
+  "supportsThemeVariants": true,
+  "supportsFullBleed": true,
+
+  "preconfiguredEntries": [{
+    "groupId": "5c03119e-3074-46fd-976b-c60198311f70", // Advanced
+    "group": { "default": "Advanced", "de-de": "Erweitert" },
+    "title": { "default": "Markdown Knowledge Base", "de-de": "Markdown-Wissensdatenbank" },
+    "description": {
+      "default": "Shows nested Markdown files from a document library as a knowledge base, with editor, search and Confluence import.",
+      "de-de": "Zeigt verschachtelte Markdown-Dateien aus einer Dokumentbibliothek als Wissensdatenbank – mit Editor, Suche und Confluence-Import."
+    },
+    "officeFabricIconFontName": "KnowledgeArticle",
+    "properties": {
+      "listId": "",
+      "title": "",
+      "showTree": true
+    }
+  }]
+}

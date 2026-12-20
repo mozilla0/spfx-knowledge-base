@@ -1,0 +1,126 @@
+# Markdown-Wissensdatenbank für SharePoint (SPFx)
+
+Ein SPFx-Webpart, das verschachtelte Markdown-Dateien aus einer normalen SharePoint-Dokumentbibliothek als Wissensdatenbank anzeigt – mit Seitenbaum, Editor, Suche und Confluence-Import.
+
+Gelesen und geschrieben wird ausschliesslich über die SharePoint-REST-API im Kontext des angemeldeten Benutzers. **Es braucht keine Copilot-Lizenz** und keine zusätzlichen API-Berechtigungen; die Berechtigungen der Bibliothek gelten unverändert.
+
+| Leseansicht | Editor |
+| --- | --- |
+| ![Leseansicht mit Seitenbaum, Artikel und Inhaltsverzeichnis](docs/screenshots/leseansicht.png) | ![Editor mit Markdown-Quelle und Vorschau](docs/screenshots/editor.png) |
+| **Confluence-Import** | **Suche** |
+| ![Confluence-Import: Vorschau der Struktur](docs/screenshots/confluence-import.png) | ![Suchergebnisse mit Hervorhebung](docs/screenshots/suche.png) |
+
+> Die Screenshots stammen aus dem Mockup. Die umgesetzte Oberfläche folgt diesem Aufbau, kann aber im Detail abweichen.
+
+## Funktionen
+
+- **Seitenbaum** aus der Ordnerstruktur der Bibliothek, mit Filter. Eine Seite mit Unterseiten ist ein Ordner mit `index.md` (alternativ `README.md`).
+- **Leseansicht** mit GitHub-Markdown (Tabellen, Code mit Syntax-Hervorhebung, Hinweisboxen `> [!NOTE]`), Inhaltsverzeichnis, Eigenschaften aus dem Frontmatter, Unterseiten und Ansicht der Markdown-Quelle.
+- **Links:** relative Links auf `.md`-Dateien und `[[Wiki-Links]]` (Titel oder Dateiname) werden zu Seitenlinks; defekte Links sind markiert. Bilder mit relativem Pfad werden aus der Bibliothek geladen.
+- **Editor** mit Werkzeugleiste, geteilter Ansicht und Live-Vorschau. Speichern mit ETag-Prüfung (keine stillen Überschreibungen), `Ctrl+S`. Der Titel wird zusätzlich in die Spalte «Titel» geschrieben.
+- **Suche** über die SharePoint-Suche (auf die Bibliothek und `.md` eingeschränkt) mit Fallback auf Titel und Pfade, solange noch nicht indexiert ist.
+- **Confluence-Import** direkt im Webpart aus dem HTML-Export (ZIP) oder per Kommandozeile über die REST API v2.
+- Inhalte sind gerendertes HTML nach DOMPurify-Bereinigung; Skripte aus Markdown werden nicht ausgeführt.
+- Deutsch (CH/DE) und Englisch, Theme-Farben der Website, auch als Single-Part-App-Seite nutzbar.
+
+## Ablage in der Bibliothek
+
+```
+KB-Inhalte/
+├── index.md                       ← Startseite
+├── m365/
+│   ├── index.md                   ← Seite «M365» mit Unterseiten
+│   └── exchange-online/
+│       ├── index.md
+│       └── dynamische-verteilerlisten.md
+└── _assets/                       ← Bilder und Anhänge (im Baum ausgeblendet)
+```
+
+Ordner und Dateien, die mit `_` oder `.` beginnen, erscheinen nicht im Baum. Seitenreihenfolge: alphabetisch nach Titel.
+
+Frontmatter (alle Felder optional):
+
+```yaml
+---
+title: Dynamische Verteilerlisten
+tags: [exchange, verteiler]
+owner: Team M365
+reviewBy: 2027-06-30
+---
+```
+
+## Kompatibilität mit der SharePoint Knowledge Base von Microsoft
+
+Microsoft baut mit der *SharePoint Knowledge Base* (Frontier-Vorschau) auf dasselbe Prinzip: Markdown-Dateien mit YAML-Frontmatter und Unterseiten. Diese Lösung ist so ausgelegt, dass ein späterer Wechsel möglich bleibt:
+
+- Die Ablage ist ein normaler Ordnerbaum mit `.md`-Dateien. Der Markdown-Ordner-Import von Microsoft übernimmt die Ordnerhierarchie.
+- Der Microsoft-Import kopiert **keine** Bilder, auf die per relativem Pfad verwiesen wird. Der Confluence-Import dieser Lösung legt Bilder deshalb in `_assets/` ab und verlinkt sie mit **absolutem, serverrelativem URL** – die Bilder funktionieren so auch nach einem Import.
+- Das Frontmatter beschränkt sich auf wenige, neutrale Felder.
+- Nicht dokumentiert ist bisher, ob die Microsoft-KB per REST/Graph lesbar ist und welches Frontmatter-Schema sie genau nutzt. Ob das Webpart eine Microsoft-KB direkt lesen kann, muss in einem Frontier-Tenant getestet werden.
+
+## Confluence-Import
+
+### Im Webpart (HTML-Export)
+
+1. In Confluence: *Space-Einstellungen › Space exportieren › HTML*.
+2. Im Webpart *Confluence-Import* wählen, ZIP und Zielordner angeben, *Analysieren*.
+3. Vorschau prüfen (Pfade, Warnungen) und importieren.
+
+Umgewandelt werden Seitenbaum, Überschriften, Tabellen, Code-Makros (mit Sprache), Info/Tipp/Hinweis/Warnung (→ Hinweisboxen), Aufklapp- und Status-Makros, Bilder und Anhänge sowie interne Links (→ relative `.md`-Links). Unbekannte Makros bleiben als Hinweisbox mit Originalinhalt erhalten und werden als Warnung angezeigt. Die Confluence-ID steht im Frontmatter (`confluenceId`).
+
+### Kommandozeile (REST API v2, Confluence Cloud)
+
+```bash
+export CONFLUENCE_EMAIL=vorname.name@firma.ch
+export CONFLUENCE_TOKEN=…   # API-Token aus id.atlassian.com
+npm run import:confluence -- \
+  --site https://firma.atlassian.net \
+  --space ITOPS \
+  --out ./confluence-export \
+  --target it-betrieb \
+  --asset-base-url /sites/it/KB-Inhalte
+```
+
+Das Ergebnis ist ein lokaler Ordnerbaum. Diesen per *Hochladen › Ordner* oder OneDrive-Sync in die Bibliothek übernehmen. `--asset-base-url` (serverrelativer URL der Bibliothek) sorgt für absolute Bild-URLs; ohne die Option werden Bilder relativ verlinkt.
+
+## Entwicklung
+
+Voraussetzungen: Node.js 22 (siehe `.nvmrc`), SPFx 1.24.2 (Heft).
+
+```bash
+nvm use
+npm install
+npm start                 # lokale Workbench
+npm run build             # Produktionsbuild + Paket
+npm run test:shared       # Tests für Frontmatter, Pfade und Confluence-Umwandlung
+```
+
+Das Paket liegt danach unter `sharepoint/solution/spfx-knowledge-base.sppkg`.
+
+### Struktur
+
+| Pfad | Inhalt |
+| --- | --- |
+| `src/webparts/knowledgeBase/` | Webpart, React-Komponenten, Texte (`loc/`) |
+| `src/webparts/knowledgeBase/services/KbService.ts` | SharePoint-REST: Baum, Lesen/Speichern, Suche |
+| `src/shared/` | Markdown-Rendering, Frontmatter, Pfade (ohne SPFx-Abhängigkeit) |
+| `src/shared/confluence/` | Confluence → Markdown (Webpart und CLI) |
+| `tools/confluence-import/` | CLI für die Confluence REST API |
+| `docs/screenshots/` | Screenshots für dieses README |
+
+## Bereitstellung
+
+```powershell
+Connect-PnPOnline -Url https://<tenant>.sharepoint.com/sites/appcatalog -Interactive
+Add-PnPApp -Path ./sharepoint/solution/spfx-knowledge-base.sppkg -Scope Tenant -Publish -Overwrite
+```
+
+Danach auf einer Seite das Webpart *Markdown-Wissensdatenbank* einfügen und im Eigenschaftenbereich die Bibliothek wählen. Für eine Vollbild-Ansicht eignet sich eine Single-Part-App-Seite. Es sind keine API-Berechtigungen zu genehmigen.
+
+Bearbeiten, Neue Seite und Import erscheinen nur für Benutzer, die in der Bibliothek Elemente hinzufügen und bearbeiten dürfen.
+
+## Bekannte Grenzen und nächste Schritte
+
+- Die Navigation nutzt den URL-Hash (`#/kb/…`); pro Seite sollte nur ein Exemplar des Webparts stehen.
+- Umbenennen und Verschieben von Seiten passt Links anderer Seiten noch nicht an.
+- Noch offen: «Verlinkt von» (Backlinks), Mermaid-Diagramme, Bilder per Drag & Drop im Editor, Sortierung über `order` im Frontmatter, Entwürfe über Nebenversionen.

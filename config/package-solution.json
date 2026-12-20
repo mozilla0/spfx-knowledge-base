@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "spfx-knowledge-base",
+    "id": "892ba9d6-1acf-4980-b0f0-00ec3e9da51c",
+    "version": "0.1.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "developer": {
+      "name": "Matthias Hummler",
+      "websiteUrl": "https://github.com/mozilla0/spfx-knowledge-base",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.24.2"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "Markdown-Wissensdatenbank für SharePoint"
+      },
+      "longDescription": {
+        "default": "Zeigt verschachtelte Markdown-Dateien aus einer Dokumentbibliothek als Wissensdatenbank an – mit Seitenbaum, Editor, Suche und Confluence-Import. Ohne Copilot-Lizenz."
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "Markdown-Wissensdatenbank",
+        "description": "Webpart Markdown-Wissensdatenbank",
+        "id": "f754f21c-ba87-4a10-a65a-390ce0716966",
+        "version": "0.1.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/spfx-knowledge-base.sppkg"
+  }
+}
