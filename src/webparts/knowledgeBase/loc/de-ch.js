@@ -127,6 +127,10 @@ define([], function() {
     "Close": "Schliessen",
     "VersionsHint": "Die Versionen stammen aus der Versionierung der Bibliothek.",
     "NoVersions": "Für diese Seite gibt es keine früheren Versionen.",
+    "DemoInstall": "Beispielinhalte anlegen",
+    "DemoHint": "Legt 12 Beispielseiten in Ordnern an (Erste Schritte, M365, Runbooks) – inklusive Bild, Hinweisboxen, Code und einer Seite mit zwei Versionen zum Ausprobieren des Vergleichs. Bestehende Dateien werden nicht überschrieben.",
+    "DemoProgress": "{0} von {1} Dateien angelegt",
+    "DemoNote": "Beispielinhalt",
     "NoEditPermission": "Du hast keine Berechtigung, Seiten zu bearbeiten."
   };
 });

@@ -108,3 +108,24 @@ test('Versionsvergleich: Zeilen, Gegenüberstellung, Blöcke, Eigenschaften', as
     { key: 'owner', from: undefined, to: 'T' }
   ]);
 });
+
+test('Beispielinhalte: gültige Pfade, Frontmatter und aufgelöste Wiki-Links', async () => {
+  const { DEMO_FILES } = await import('../../src/shared/demoContent');
+  const pages = DEMO_FILES.filter((f) => !f.binary);
+  const titles = new Map<string, string>();
+  for (const f of pages) {
+    assert.match(f.path, /^[a-z0-9-/_]+\.md$/);
+    const { data } = parseFrontmatter(f.content);
+    assert.ok(data.title, `Titel fehlt: ${f.path}`);
+    titles.set(String(data.title).toLowerCase(), f.path);
+  }
+  for (const f of pages) {
+    for (const m of (f.update?.content ?? f.content).matchAll(/\[\[([^\]|]+)/g)) {
+      assert.ok(titles.has(m[1].trim().toLowerCase()), `Wiki-Link «${m[1]}» in ${f.path} zeigt ins Leere`);
+    }
+    for (const m of f.content.matchAll(/\]\(([^)#:]+\.md)\)/g)) {
+      const target = resolveRelative(f.path.split('/').slice(0, -1).join('/'), m[1]);
+      assert.ok(pages.some((p) => p.path === target), `Link ${m[1]} in ${f.path} zeigt ins Leere`);
+    }
+  }
+});

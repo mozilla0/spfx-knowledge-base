@@ -127,6 +127,10 @@ define([], function() {
     "Close": "Close",
     "VersionsHint": "Versions come from the library's versioning.",
     "NoVersions": "There are no earlier versions of this page.",
+    "DemoInstall": "Create sample content",
+    "DemoHint": "Creates 12 sample pages in folders (getting started, M365, runbooks) – including an image, callouts, code and a page with two versions to try the comparison. Existing files are not overwritten.",
+    "DemoProgress": "{0} of {1} files created",
+    "DemoNote": "Sample content",
     "NoEditPermission": "You don't have permission to edit pages."
   };
 });

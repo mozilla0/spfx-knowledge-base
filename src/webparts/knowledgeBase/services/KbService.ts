@@ -390,10 +390,10 @@ export class KbService {
   }
 
   /** Importiert eine Markdown-Seite (z. B. aus Confluence). Gibt false zurück, wenn übersprungen. */
-  public async importPage(path: string, content: string, title: string, overwrite: boolean): Promise<boolean> {
+  public async importPage(path: string, content: string, title: string, overwrite: boolean, note = 'Import aus Confluence'): Promise<boolean> {
     if (!overwrite && (await this.fileExists(path))) return false;
     await this.upload(path, content, true);
-    await this._setFields(path, title, 'Import aus Confluence');
+    await this._setFields(path, title, note);
     return true;
   }
 

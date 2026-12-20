@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" font-family="Segoe UI, Noto Sans, sans-serif" font-size="15">
+  <rect width="720" height="240" fill="#FAF9F8"/>
+  <g fill="#FFFFFF" stroke="#0F6CBD" stroke-width="2">
+    <rect x="24" y="80" width="170" height="80" rx="8"/>
+    <rect x="275" y="80" width="170" height="80" rx="8"/>
+    <rect x="526" y="30" width="170" height="70" rx="8"/>
+    <rect x="526" y="140" width="170" height="70" rx="8"/>
+  </g>
+  <g fill="#242424" text-anchor="middle">
+    <text x="109" y="116">Dokument-</text><text x="109" y="136">bibliothek (.md)</text>
+    <text x="360" y="116">SPFx-Webpart</text><text x="360" y="136">Wissensdatenbank</text>
+    <text x="611" y="62">Leser</text><text x="611" y="82" fill="#616161" font-size="13">Browser, Teams</text>
+    <text x="611" y="172">Copilot / Agenten</text><text x="611" y="192" fill="#616161" font-size="13">optional</text>
+  </g>
+  <g stroke="#616161" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M194 120h76"/><path d="M445 110l76-35"/><path d="M445 130l76 35"/>
+  </g>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l10 5-10 5z" fill="#616161"/></marker></defs>
+</svg>

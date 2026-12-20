@@ -29,6 +29,17 @@ Gelesen und geschrieben wird ausschliesslich über die SharePoint-REST-API im Ko
 - Inhalte sind gerendertes HTML nach DOMPurify-Bereinigung; Skripte aus Markdown werden nicht ausgeführt.
 - Deutsch (CH/DE) und Englisch, Theme-Farben der Website, auch als Single-Part-App-Seite nutzbar.
 
+## Beispielinhalte
+
+Ist die gewählte Bibliothek leer, bietet das Webpart **Beispielinhalte anlegen** an (nur mit Bearbeitungsrecht). Es entstehen 12 Seiten in verschachtelten Ordnern (Erste Schritte, M365 › Exchange Online / Teams, Runbooks) und ein Bild unter `_assets/demo/`. Die Seiten zeigen alle Funktionen: Frontmatter, Hinweisboxen, Code, Tabellen, Wiki- und relative Links. Die Seite *Dynamische Verteilerlisten* wird zweimal gespeichert – mit Änderungsnotiz –, damit der Versionsvergleich sofort etwas zeigt. Bestehende Dateien werden nicht überschrieben.
+
+Dieselben Inhalte liegen als Ordner unter [`demo-content/`](demo-content/) im Repository, z. B. zum Hochladen von Hand oder zum Testen des Markdown-Ordner-Imports von Microsoft:
+
+```bash
+npm run demo:export -- --out ./demo-content                                   # Bilder relativ verlinkt
+npm run demo:export -- --out ./export --asset-base-url /sites/it/KB-Inhalte   # Bilder absolut verlinkt
+```
+
 ## Ablage in der Bibliothek
 
 ```
@@ -132,7 +143,10 @@ Das Paket liegt danach unter `sharepoint/solution/spfx-knowledge-base.sppkg`.
 | `src/webparts/knowledgeBase/services/KbService.ts` | SharePoint-REST: Baum, Lesen/Speichern, Suche |
 | `src/shared/` | Markdown-Rendering, Frontmatter, Pfade, Versionsvergleich (ohne SPFx-Abhängigkeit) |
 | `src/shared/confluence/` | Confluence → Markdown (Webpart und CLI) |
+| `src/shared/demoContent.ts` | Beispielinhalte (Quelle für Webpart und `demo-content/`) |
 | `tools/confluence-import/` | CLI für die Confluence REST API |
+| `tools/demo-content/` | Export der Beispielinhalte als Ordner |
+| `demo-content/` | Beispielinhalte als Markdown-Ordner |
 | `docs/screenshots/` | Screenshots für dieses README |
 
 ## Bereitstellung

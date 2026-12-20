@@ -5,6 +5,7 @@ import styles from './KnowledgeBase.module.scss';
 import type { IKnowledgeBaseProps } from './IKnowledgeBaseProps';
 import type { IKbNode } from '../../../shared/types';
 import { TreeNav } from './TreeNav';
+import { DemoInstaller } from './DemoInstaller';
 import { ArticleView } from './ArticleView';
 import { Editor } from './Editor';
 import { SearchView } from './SearchView';
@@ -131,7 +132,7 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
       <MessageBar messageBarType={MessageBarType.warning}>{strings.PageNotFound}</MessageBar>
     );
   } else {
-    main = <div className={styles.empty}>{strings.EmptyKb}</div>;
+    main = <DemoInstaller service={service} canEdit={canEdit} onInstalled={refresh} />;
   }
 
   const isEditing = route.kind === 'edit' || route.kind === 'new';

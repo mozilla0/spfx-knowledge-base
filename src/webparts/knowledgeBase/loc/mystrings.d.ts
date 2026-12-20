@@ -126,6 +126,10 @@ declare interface IKnowledgeBaseWebPartStrings {
   Close: string;
   VersionsHint: string;
   NoVersions: string;
+  DemoInstall: string;
+  DemoHint: string;
+  DemoProgress: string;
+  DemoNote: string;
   NoEditPermission: string;
 }
 
