@@ -79,3 +79,32 @@ test('Seitenbaum → verschachtelte Pfade und Links', () => {
   assert.match(all[0].markdown ?? '', /^---\ntitle: IT-Betrieb\nconfluenceId: '1'\nsource: confluence\n---/);
   assert.match(all[0].markdown ?? '', /\[FW\]\(\.\/netzwerk\/firewall-regeln\.md\)/);
 });
+
+test('Versionsvergleich: Zeilen, Gegenüberstellung, Blöcke, Eigenschaften', async () => {
+  const { unifiedRows, sideBySideRows, blockChanges, frontmatterChanges, diffStats, splitBlocks } = await import('../../src/shared/versionDiff');
+  const a = ['# Titel', '', 'Absatz eins', '', 'z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7', 'z8', '', 'Ende alt', ''].join('\n');
+  const b = ['# Titel', '', 'Absatz eins geändert', '', 'z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7', 'z8', '', 'Ende neu', 'Zusatz', ''].join('\n');
+
+  const u = unifiedRows(a, b, 2);
+  assert.ok(u.some((r) => r.kind === 'del' && r.text === 'Absatz eins'));
+  assert.ok(u.some((r) => r.kind === 'add' && r.text === 'Absatz eins geändert'));
+  assert.ok(u.some((r) => r.kind === 'skip' && (r.skipped ?? 0) > 0));
+
+  const s = sideBySideRows(a, b, 2);
+  const pair = s.find((r) => r.left?.kind === 'del' && r.left.text === 'Ende alt');
+  assert.equal(pair?.right?.text, 'Ende neu');
+  assert.ok(s.some((r) => !r.left && r.right?.text === 'Zusatz'));
+
+  assert.deepEqual(diffStats(a, b), { added: 3, removed: 2 });
+
+  const blocks = blockChanges(a, b);
+  assert.deepEqual(blocks.filter((x) => x.kind !== 'same').map((x) => `${x.kind}:${x.markdown.split('\n')[0]}`), [
+    'del:Absatz eins', 'add:Absatz eins geändert', 'del:Ende alt', 'add:Ende neu'
+  ]);
+  assert.equal(splitBlocks('a\n\n```\nx\n\ny\n```\n\nb').length, 3);
+
+  assert.deepEqual(frontmatterChanges({ title: 'A', tags: ['x'] }, { title: 'A', tags: ['x', 'y'], owner: 'T' }), [
+    { key: 'tags', from: 'x', to: 'x, y' },
+    { key: 'owner', from: undefined, to: 'T' }
+  ]);
+});

@@ -55,6 +55,7 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
   const [folder, setFolder] = React.useState(parent ?? '');
   const [body, setBody] = React.useState('');
   const [mode, setMode] = React.useState<Mode>('split');
+  const [note, setNote] = React.useState('');
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | undefined>();
   const textRef = React.useRef<HTMLTextAreaElement>(null);
@@ -134,7 +135,7 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
     };
     const target = path ?? joinPath(folder, `${slugify(t)}.md`);
     try {
-      await service.savePage(target, fm, body, page?.etag);
+      await service.savePage(target, fm, body, page?.etag, note.trim());
       onSaved(target);
     } catch (e) {
       if (e instanceof ConflictError) setError(strings.ConflictError);
@@ -168,6 +169,14 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
             onChange={(e) => setTitle(e.target.value)}
           />
         </div>
+        <input
+          aria-label={strings.ChangeNoteLabel}
+          className={`${styles.input} ${styles.noteInput}`}
+          placeholder={strings.ChangeNotePlaceholder}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          maxLength={500}
+        />
         <DefaultButton text={strings.Cancel} onClick={() => window.history.back()} disabled={saving} />
         <PrimaryButton onClick={() => save()} disabled={saving}>
           {saving ? <Spinner size={SpinnerSize.xSmall} label={strings.Saving} labelPosition="right" /> : strings.Save}

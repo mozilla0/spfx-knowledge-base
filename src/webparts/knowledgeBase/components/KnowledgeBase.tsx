@@ -126,7 +126,7 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
     );
   } else if (currentPath && (node || route.kind === 'page')) {
     main = node ? (
-      <ArticleView service={service} path={currentPath} node={node} index={index} subpages={subpages} />
+      <ArticleView service={service} path={currentPath} node={node} index={index} subpages={subpages} canEdit={canEdit} onChanged={refresh} />
     ) : (
       <MessageBar messageBarType={MessageBarType.warning}>{strings.PageNotFound}</MessageBar>
     );

@@ -926,6 +926,226 @@ $mono: 'Cascadia Code', Consolas, 'Courier New', monospace;
   color: #8A3707;
 }
 
+// Versionen und Vergleich
+.noteInput {
+  flex: 0 1 280px;
+}
+
+.versionLayout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+  padding-top: 8px;
+}
+
+.versionList {
+  flex: 1 1 260px;
+  max-width: 320px;
+}
+
+.versionItems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.versionItem {
+  border: 1px solid $border;
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: $bg;
+}
+
+.versionItemSelected {
+  border-color: $primary;
+  background: $primaryLight;
+}
+
+.versionHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.versionNote {
+  margin: 6px 0 0;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.versionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.compare {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+.compareBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin-bottom: 12px;
+}
+
+.compareSelect {
+  flex: 1 1 220px;
+}
+
+.compareTitle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: baseline;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 8px 0 12px;
+}
+
+.diffStats {
+  font-family: $mono;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.statAdd {
+  color: #0E700E;
+}
+
+.statDel {
+  color: #B10E1C;
+}
+
+.fieldChanges {
+  margin-bottom: 16px;
+
+  th {
+    width: 140px;
+  }
+}
+
+.inlineDel {
+  background: #FDE7E9;
+  color: #7A0A14;
+}
+
+.inlineAdd {
+  background: #DFF6DD;
+  color: #0B5A0B;
+  text-decoration: none;
+}
+
+.diffWrap {
+  overflow: auto;
+  border: 1px solid $border;
+  border-radius: 6px;
+  max-height: 70vh;
+}
+
+.diffTable {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: $mono;
+  font-size: 12.5px;
+  line-height: 1.55;
+  table-layout: fixed;
+
+  th {
+    text-align: left;
+    padding: 6px 10px;
+    background: $bgSoft;
+    border-bottom: 1px solid $border;
+    font-family: inherit;
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+  }
+
+  td {
+    padding: 1px 10px;
+    vertical-align: top;
+  }
+}
+
+.diffNo {
+  text-align: right;
+  color: $textSub;
+  user-select: none;
+  background: $bgSoft;
+}
+
+.diffText {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diffNoCol {
+  width: 48px;
+}
+
+.diffAdd {
+  background: #E6F7E6;
+}
+
+.diffDel {
+  background: #FDECEE;
+}
+
+.diffEmpty {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(0, 0, 0, 0.03) 6px 12px);
+}
+
+.diffSkip td {
+  background: $bgSoft;
+  color: $textSub;
+  font-family: inherit;
+  padding: 4px 10px;
+  text-align: center;
+}
+
+.renderedDiff {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+%blockBase {
+  border-radius: 4px;
+  padding: 2px 12px;
+
+  > :global(*:last-child) {
+    margin-bottom: 8px;
+  }
+}
+
+.blockSame {
+  @extend %blockBase;
+}
+
+.blockAdd {
+  @extend %blockBase;
+  background: #E6F7E6;
+  box-shadow: inset 3px 0 0 #107C10;
+}
+
+.blockDel {
+  @extend %blockBase;
+  background: #FDECEE;
+  box-shadow: inset 3px 0 0 #C50F1F;
+  text-decoration: line-through;
+  text-decoration-color: rgba(197, 15, 31, 0.5);
+}
+
 @container (max-width: 700px) {
   .main {
     padding-left: 0;

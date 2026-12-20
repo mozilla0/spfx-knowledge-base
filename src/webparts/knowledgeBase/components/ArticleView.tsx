@@ -1,6 +1,7 @@
 import * as React from 'react';
 import * as strings from 'KnowledgeBaseWebPartStrings';
 import { Spinner, MessageBar, MessageBarType } from '@fluentui/react';
+import { VersionPanel } from './VersionPanel';
 import styles from './KnowledgeBase.module.scss';
 import type { IKbPage, IKbNode } from '../../../shared/types';
 import { renderMarkdown, countWords } from '../../../shared/markdown';
@@ -14,13 +15,18 @@ export interface IArticleViewProps {
   index: IKbIndex;
   /** Unterseiten (bei index.md eines Ordners). */
   subpages: IKbNode[];
+  canEdit: boolean;
+  /** Wird nach einer Wiederherstellung aufgerufen (Baum neu laden). */
+  onChanged: () => void;
 }
 
-export const ArticleView: React.FC<IArticleViewProps> = ({ service, path, node, index, subpages }) => {
+export const ArticleView: React.FC<IArticleViewProps> = ({ service, path, node, index, subpages, canEdit, onChanged }) => {
   const [page, setPage] = React.useState<IKbPage | undefined>();
   const [error, setError] = React.useState<string | undefined>();
   const [showSource, setShowSource] = React.useState(false);
-  const contentRef = React.useRef<HTMLDivElement>(null);
+  const [showVersions, setShowVersions] = React.useState(false);
+  const [reloadToken, setReloadToken] = React.useState(0);
+  const [restored, setRestored] = React.useState<string | undefined>();
 
   React.useEffect(() => {
     let cancelled = false;
@@ -34,7 +40,12 @@ export const ArticleView: React.FC<IArticleViewProps> = ({ service, path, node, 
     return () => {
       cancelled = true;
     };
-  }, [service, path]);
+  }, [service, path, reloadToken]);
+
+  React.useEffect(() => {
+    setShowVersions(false);
+    setRestored(undefined);
+  }, [path]);
 
   const rendered = React.useMemo(() => {
     if (!page) return undefined;
@@ -88,18 +99,26 @@ export const ArticleView: React.FC<IArticleViewProps> = ({ service, path, node, 
             ))}
           </div>
         )}
+        {restored && (
+          <MessageBar messageBarType={MessageBarType.success} onDismiss={() => setRestored(undefined)}>
+            {fmt(strings.Restored, restored)}
+          </MessageBar>
+        )}
         <h1 className={styles.title}>{title}</h1>
         <p className={styles.meta}>
           {node?.modified && fmt(strings.ChangedOn, formatDate(node.modified))}
           {node?.editor && fmt(strings.ChangedBy, node.editor)}
           {node?.modified && ' · '}
           {fmt(strings.ReadingTime, minutes)}
+          {' · '}
+          <button type="button" className={styles.linkButton} onClick={() => setShowVersions(true)}>
+            {strings.VersionHistory}
+          </button>
         </p>
         {showSource ? (
           <pre className={styles.source}>{page.body}</pre>
         ) : (
           <div
-            ref={contentRef}
             className={styles.markdown}
             onClick={onContentClick}
             dangerouslySetInnerHTML={{ __html: rendered.html }}
@@ -122,8 +141,25 @@ export const ArticleView: React.FC<IArticleViewProps> = ({ service, path, node, 
           <button type="button" className={styles.linkButton} onClick={() => setShowSource(!showSource)}>
             {showSource ? strings.ShowRendered : strings.ShowMarkdown}
           </button>
+          <button type="button" className={styles.linkButton} onClick={() => setShowVersions(true)}>
+            {strings.VersionHistory}
+          </button>
           <a href={folderUrl} target="_blank" rel="noopener noreferrer">{strings.OpenInLibrary}</a>
         </footer>
+        {showVersions && (
+          <VersionPanel
+            service={service}
+            index={index}
+            path={path}
+            canEdit={canEdit}
+            onDismiss={() => setShowVersions(false)}
+            onRestored={(label) => {
+              setRestored(label);
+              setReloadToken((t) => t + 1);
+              onChanged();
+            }}
+          />
+        )}
       </article>
       <aside className={styles.aside}>
         {headings.length > 0 && (

@@ -101,6 +101,31 @@ declare interface IKnowledgeBaseWebPartStrings {
   CalloutImportant: string;
   CalloutWarning: string;
   CalloutCaution: string;
+  VersionHistory: string;
+  VersionLabel: string;
+  CurrentVersion: string;
+  CompareWithCurrent: string;
+  ComparePrevious: string;
+  CompareFrom: string;
+  CompareTo: string;
+  Compare: string;
+  CompareTitle: string;
+  ViewUnified: string;
+  ViewSideBySide: string;
+  ViewRendered: string;
+  NoChanges: string;
+  LinesHidden: string;
+  DiffStats: string;
+  PropertiesChanged: string;
+  Restore: string;
+  RestoreConfirm: string;
+  RestoredNote: string;
+  Restored: string;
+  ChangeNoteLabel: string;
+  ChangeNotePlaceholder: string;
+  Close: string;
+  VersionsHint: string;
+  NoVersions: string;
   NoEditPermission: string;
 }
 

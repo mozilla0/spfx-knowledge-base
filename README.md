@@ -10,6 +10,10 @@ Gelesen und geschrieben wird ausschliesslich über die SharePoint-REST-API im Ko
 | **Confluence-Import** | **Suche** |
 | ![Confluence-Import: Vorschau der Struktur](docs/screenshots/confluence-import.png) | ![Suchergebnisse mit Hervorhebung](docs/screenshots/suche.png) |
 
+**Versionsverlauf und Vergleich**
+
+![Versionsverlauf mit Gegenüberstellung zweier Versionen](docs/screenshots/versionsvergleich.png)
+
 > Die Screenshots stammen aus dem Mockup. Die umgesetzte Oberfläche folgt diesem Aufbau, kann aber im Detail abweichen.
 
 ## Funktionen
@@ -18,6 +22,8 @@ Gelesen und geschrieben wird ausschliesslich über die SharePoint-REST-API im Ko
 - **Leseansicht** mit GitHub-Markdown (Tabellen, Code mit Syntax-Hervorhebung, Hinweisboxen `> [!NOTE]`), Inhaltsverzeichnis, Eigenschaften aus dem Frontmatter, Unterseiten und Ansicht der Markdown-Quelle.
 - **Links:** relative Links auf `.md`-Dateien und `[[Wiki-Links]]` (Titel oder Dateiname) werden zu Seitenlinks; defekte Links sind markiert. Bilder mit relativem Pfad werden aus der Bibliothek geladen.
 - **Editor** mit Werkzeugleiste, geteilter Ansicht und Live-Vorschau. Speichern mit ETag-Prüfung (keine stillen Überschreibungen), `Ctrl+S`. Der Titel wird zusätzlich in die Spalte «Titel» geschrieben.
+- **Versionsverlauf** aus der Versionierung der Bibliothek: Liste mit Datum, Autor und Änderungsnotiz, Vergleich zweier beliebiger Versionen (nebeneinander, zeilenweise oder formatiert, inkl. geänderter Frontmatter-Eigenschaften) und Wiederherstellen einer älteren Version.
+- **Änderungsnotiz** beim Speichern (optional), gespeichert in der Spalte «Änderungsnotiz» (`KbChangeNote`).
 - **Suche** über die SharePoint-Suche (auf die Bibliothek und `.md` eingeschränkt) mit Fallback auf Titel und Pfade, solange noch nicht indexiert ist.
 - **Confluence-Import** direkt im Webpart aus dem HTML-Export (ZIP) oder per Kommandozeile über die REST API v2.
 - Inhalte sind gerendertes HTML nach DOMPurify-Bereinigung; Skripte aus Markdown werden nicht ausgeführt.
@@ -58,6 +64,27 @@ Microsoft baut mit der *SharePoint Knowledge Base* (Frontier-Vorschau) auf dasse
 - Das Frontmatter beschränkt sich auf wenige, neutrale Felder.
 - Nicht dokumentiert ist bisher, ob die Microsoft-KB per REST/Graph lesbar ist und welches Frontmatter-Schema sie genau nutzt. Ob das Webpart eine Microsoft-KB direkt lesen kann, muss in einem Frontier-Tenant getestet werden.
 
+## Versionierung
+
+Die Lösung nutzt die normale Versionierung der Dokumentbibliothek – jedes Speichern erzeugt eine Version.
+
+- **Verlauf:** *Versionsverlauf* unter dem Seitentitel oder in der Fusszeile öffnet ein Seitenpanel mit allen Versionen (neueste zuerst).
+- **Vergleich:** zwei Versionen wählen (Standard: Vorversion ↔ aktuell). Ansichten:
+  - *Nebeneinander* – alte und neue Fassung zeilenweise gegenübergestellt,
+  - *Zeilen* – eine Spalte mit + / −,
+  - *Formatiert* – gerenderte Seite, geänderte Absätze grün bzw. rot markiert.
+  Unveränderte Abschnitte werden zusammengeklappt; geänderte Frontmatter-Felder erscheinen separat.
+- **Wiederherstellen:** nur mit Bearbeitungsrecht. SharePoint legt dabei eine neue Version mit dem alten Inhalt an; es geht nichts verloren. Die Notiz «Wiederhergestellt aus Version x» wird automatisch gesetzt.
+- **Änderungsnotiz:** Feld neben *Speichern*. Die Spalte `KbChangeNote` wird beim ersten Speichern automatisch angelegt, sofern der Benutzer Spalten anlegen darf. Sonst einmalig durch einen Besitzer anlegen lassen (mehrzeiliger Text, interner Name `KbChangeNote`); ohne Spalte wird ohne Notiz gespeichert.
+- Titel und Notiz werden mit `ValidateUpdateListItem` (`bNewDocumentUpdate: true`) auf die eben entstandene Version geschrieben, damit pro Speichern nur eine Version entsteht. Im eigenen Tenant prüfen.
+
+Empfehlung: In den Bibliothekseinstellungen die Anzahl aufbewahrter Versionen bewusst festlegen.
+
+```powershell
+# Beispiel: Hauptversionen, max. 100 Versionen behalten
+Set-PnPList -Identity "KB-Inhalte" -EnableVersioning $true -MajorVersions 100
+```
+
 ## Confluence-Import
 
 ### Im Webpart (HTML-Export)
@@ -92,7 +119,7 @@ nvm use
 npm install
 npm start                 # lokale Workbench
 npm run build             # Produktionsbuild + Paket
-npm run test:shared       # Tests für Frontmatter, Pfade und Confluence-Umwandlung
+npm run test:shared       # Tests für Frontmatter, Pfade, Versionsvergleich und Confluence-Umwandlung
 ```
 
 Das Paket liegt danach unter `sharepoint/solution/spfx-knowledge-base.sppkg`.
@@ -103,7 +130,7 @@ Das Paket liegt danach unter `sharepoint/solution/spfx-knowledge-base.sppkg`.
 | --- | --- |
 | `src/webparts/knowledgeBase/` | Webpart, React-Komponenten, Texte (`loc/`) |
 | `src/webparts/knowledgeBase/services/KbService.ts` | SharePoint-REST: Baum, Lesen/Speichern, Suche |
-| `src/shared/` | Markdown-Rendering, Frontmatter, Pfade (ohne SPFx-Abhängigkeit) |
+| `src/shared/` | Markdown-Rendering, Frontmatter, Pfade, Versionsvergleich (ohne SPFx-Abhängigkeit) |
 | `src/shared/confluence/` | Confluence → Markdown (Webpart und CLI) |
 | `tools/confluence-import/` | CLI für die Confluence REST API |
 | `docs/screenshots/` | Screenshots für dieses README |
@@ -123,4 +150,4 @@ Bearbeiten, Neue Seite und Import erscheinen nur für Benutzer, die in der Bibli
 
 - Die Navigation nutzt den URL-Hash (`#/kb/…`); pro Seite sollte nur ein Exemplar des Webparts stehen.
 - Umbenennen und Verschieben von Seiten passt Links anderer Seiten noch nicht an.
-- Noch offen: «Verlinkt von» (Backlinks), Mermaid-Diagramme, Bilder per Drag & Drop im Editor, Sortierung über `order` im Frontmatter, Entwürfe über Nebenversionen.
+- Noch offen: «Verlinkt von» (Backlinks), Mermaid-Diagramme, Bilder per Drag & Drop im Editor, Sortierung über `order` im Frontmatter, Entwürfe über Nebenversionen (veröffentlicht wird erst mit Hauptversion).

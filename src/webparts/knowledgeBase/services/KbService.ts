@@ -5,6 +5,19 @@ import { basename, dirname, humanize, isIndexFile, joinPath } from '../../../sha
 import DOMPurify from 'dompurify';
 
 export class ConflictError extends Error {}
+
+export interface IKbVersion {
+  /** SharePoint-Versions-ID (512 × Hauptversion + Nebenversion). */
+  id: number;
+  label: string;
+  created: string;
+  author: string;
+  note?: string;
+  isCurrent: boolean;
+}
+
+/** Interner Name der Spalte für Änderungsnotizen. */
+export const NOTE_FIELD = 'KbChangeNote';
 export class ExistsError extends Error {}
 
 interface IListRow {
@@ -26,6 +39,7 @@ function q(url: string): string {
 /** Zugriff auf eine Dokumentbibliothek mit verschachtelten Markdown-Dateien – nur SharePoint-REST, keine Copilot-Lizenz nötig. */
 export class KbService {
   private _folders = new Set<string>();
+  private _noteField: Promise<boolean> | undefined;
 
   public constructor(
     private readonly _http: SPHttpClient,
@@ -250,20 +264,115 @@ export class KbService {
     );
   }
 
-  private async _setTitle(path: string, title: string): Promise<void> {
-    await this._check(
+  /**
+   * Setzt Titel und Änderungsnotiz auf der gerade entstandenen Version.
+   * bNewDocumentUpdate: true schreibt ohne zusätzliche Version.
+   */
+  private async _setFields(path: string, title: string | undefined, note: string | undefined): Promise<void> {
+    const formValues: { FieldName: string; FieldValue: string }[] = [];
+    if (title) formValues.push({ FieldName: 'Title', FieldValue: title });
+    if (note !== undefined && (await this.ensureNoteField())) {
+      formValues.push({ FieldName: NOTE_FIELD, FieldValue: note });
+    }
+    if (formValues.length === 0) return;
+    const res = await this._check(
       await this._post(
         `${this._webUrl}/_api/web/GetFileByServerRelativePath(decodedurl='${q(this.toServerUrl(path))}')/ListItemAllFields/ValidateUpdateListItem`,
-        JSON.stringify({ formValues: [{ FieldName: 'Title', FieldValue: title }], bNewDocumentUpdate: true })
+        JSON.stringify({ formValues, bNewDocumentUpdate: true })
       )
     );
+    const json = (await res.json()) as { value?: { FieldName: string; HasException: boolean; ErrorMessage?: string }[] };
+    const failed = (json.value ?? []).filter((v) => v.HasException);
+    if (failed.length) throw new Error(failed.map((f) => `${f.FieldName}: ${f.ErrorMessage ?? ''}`).join('; '));
+  }
+
+  /**
+   * Stellt sicher, dass die Spalte für Änderungsnotizen existiert.
+   * Fehlt sie und darf der Benutzer keine Spalten anlegen, wird ohne Notiz gespeichert.
+   */
+  public ensureNoteField(): Promise<boolean> {
+    if (!this._noteField) {
+      this._noteField = (async () => {
+        const list = `${this._webUrl}/_api/web/lists(guid'${this._listId}')`;
+        const res = await this._http.get(
+          `${list}/fields/getbyinternalnameortitle('${NOTE_FIELD}')?$select=InternalName`,
+          SPHttpClient.configurations.v1,
+          { headers: { Accept: NOMETA } }
+        );
+        if (res.ok) return true;
+        const schema =
+          `<Field Type="Note" Name="${NOTE_FIELD}" StaticName="${NOTE_FIELD}" DisplayName="Änderungsnotiz" ` +
+          `NumLines="3" RichText="FALSE" UnlimitedLengthInDocumentLibrary="FALSE" />`;
+        const created = await this._post(
+          `${list}/fields/CreateFieldAsXml`,
+          JSON.stringify({ parameters: { SchemaXml: schema, Options: 8 } })
+        );
+        return created.ok;
+      })().catch(() => false);
+    }
+    return this._noteField;
+  }
+
+  /** Alle Versionen einer Seite, neueste zuerst. */
+  public async getVersions(path: string): Promise<IKbVersion[]> {
+    const res = await this._check(
+      await this._http.get(
+        `${this._webUrl}/_api/web/GetFileByServerRelativePath(decodedurl='${q(this.toServerUrl(path))}')/ListItemAllFields/versions`,
+        SPHttpClient.configurations.v1,
+        { headers: { Accept: NOMETA } }
+      )
+    );
+    const json = (await res.json()) as {
+      value: (Record<string, unknown> & {
+        VersionId: number;
+        VersionLabel: string;
+        IsCurrentVersion: boolean;
+        Created: string;
+        Editor?: { LookupValue?: string };
+      })[];
+    };
+    return json.value
+      .map((v) => ({
+        id: v.VersionId,
+        label: v.VersionLabel,
+        created: v.Created,
+        author: v.Editor?.LookupValue ?? '',
+        note: typeof v[NOTE_FIELD] === 'string' ? (v[NOTE_FIELD] as string) : undefined,
+        isCurrent: v.IsCurrentVersion
+      }))
+      .sort((a, b) => b.id - a.id);
+  }
+
+  /** Rohinhalt (inkl. Frontmatter) einer Version. */
+  public async readVersionText(path: string, version: IKbVersion): Promise<string> {
+    const file = `${this._webUrl}/_api/web/GetFileByServerRelativePath(decodedurl='${q(this.toServerUrl(path))}')`;
+    const url = version.isCurrent ? `${file}/$value` : `${file}/versions(${version.id})/$value`;
+    const res = await this._check(
+      await this._http.get(url, SPHttpClient.configurations.v1, { headers: { Accept: 'text/plain' } })
+    );
+    return res.text();
+  }
+
+  /** Stellt eine ältere Version wieder her (erzeugt eine neue Version mit diesem Inhalt). */
+  public async restoreVersion(path: string, label: string, note: string): Promise<void> {
+    await this._check(
+      await this._post(
+        `${this._webUrl}/_api/web/GetFileByServerRelativePath(decodedurl='${q(this.toServerUrl(path))}')/versions/restoreByLabel(versionlabel='${q(label)}')`,
+        undefined
+      )
+    );
+    try {
+      await this._setFields(path, undefined, note);
+    } catch {
+      // Notiz ist optional
+    }
   }
 
   /**
    * Speichert eine Seite. Mit etag: Aktualisierung mit Konfliktprüfung (412 → ConflictError).
    * Ohne etag: neue Datei; existiert sie bereits → ExistsError.
    */
-  public async savePage(path: string, frontmatter: IFrontmatter, body: string, etag?: string): Promise<void> {
+  public async savePage(path: string, frontmatter: IFrontmatter, body: string, etag?: string, note?: string): Promise<void> {
     const content = serializeFrontmatter(frontmatter, body);
     if (etag) {
       await this._check(
@@ -277,16 +386,14 @@ export class KbService {
       if (await this.fileExists(path)) throw new ExistsError(path);
       await this.upload(path, content, false);
     }
-    if (frontmatter.title) {
-      await this._setTitle(path, frontmatter.title);
-    }
+    await this._setFields(path, frontmatter.title, note ?? '');
   }
 
   /** Importiert eine Markdown-Seite (z. B. aus Confluence). Gibt false zurück, wenn übersprungen. */
   public async importPage(path: string, content: string, title: string, overwrite: boolean): Promise<boolean> {
     if (!overwrite && (await this.fileExists(path))) return false;
     await this.upload(path, content, true);
-    await this._setTitle(path, title);
+    await this._setFields(path, title, 'Import aus Confluence');
     return true;
   }
 
