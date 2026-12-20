@@ -165,3 +165,7 @@ Bearbeiten, Neue Seite und Import erscheinen nur für Benutzer, die in der Bibli
 - Die Navigation nutzt den URL-Hash (`#/kb/…`); pro Seite sollte nur ein Exemplar des Webparts stehen.
 - Umbenennen und Verschieben von Seiten passt Links anderer Seiten noch nicht an.
 - Noch offen: «Verlinkt von» (Backlinks), Mermaid-Diagramme, Bilder per Drag & Drop im Editor, Sortierung über `order` im Frontmatter, Entwürfe über Nebenversionen (veröffentlicht wird erst mit Hauptversion).
+
+## Lizenz
+
+[MIT](LICENSE) – frei verwendbar, auch kommerziell. Ohne Gewähr.
