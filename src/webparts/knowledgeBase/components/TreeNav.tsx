@@ -53,6 +53,19 @@ export const TreeNav: React.FC<ITreeNavProps> = ({ root, currentPath, homePath, 
   const [filter, setFilter] = React.useState('');
   const [toggled, setToggled] = React.useState<Record<string, boolean>>({});
   const f = filter.trim().toLowerCase();
+  const navRef = React.useRef<HTMLElement>(null);
+
+  // Aktive Seite im (eigenständig scrollenden) Baum sichtbar halten
+  React.useEffect(() => {
+    const nav = navRef.current;
+    const el = nav?.querySelector('[aria-current="page"]') as HTMLElement | null;
+    if (!nav || !el) return;
+    const nr = nav.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    if (er.top < nr.top + 48 || er.bottom > nr.bottom) {
+      nav.scrollTop += er.top - nr.top - nr.height / 3;
+    }
+  }, [currentPath]);
 
   const isOpen = (node: IKbNode): boolean => {
     if (f) return true;
@@ -102,7 +115,7 @@ export const TreeNav: React.FC<ITreeNavProps> = ({ root, currentPath, homePath, 
   );
 
   return (
-    <nav className={styles.tree} aria-label={strings.Home}>
+    <nav ref={navRef} className={styles.tree} aria-label={strings.Home}>
       <div className={styles.treeFilter}>
         <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
           <circle cx="6.8" cy="6.8" r="4.8" />

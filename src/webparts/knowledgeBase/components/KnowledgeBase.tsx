@@ -57,6 +57,15 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
   const [reload, setReload] = React.useState(0);
   const [query, setQuery] = React.useState('');
   const [searchOpen, setSearchOpen] = React.useState(false);
+  const rootRef = React.useRef<HTMLElement>(null);
+  const routeKey = window.location.hash;
+
+  // Beim Wechsel der Seite zum Anfang des Webparts springen, falls man weiter unten war
+  React.useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
+  }, [routeKey]);
   const searchRef = React.useRef<HTMLInputElement>(null);
 
   // Suchfeld fokussieren, sobald es aufgeklappt ist
@@ -172,7 +181,7 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
   const showSide = showTree && !isEditing && route.kind !== 'import';
 
   return (
-    <section className={rootClass}>
+    <section ref={rootRef} className={rootClass}>
       <div className={styles.commandBar}>
         <nav aria-label={strings.Breadcrumb} className={styles.breadcrumb}>
           <ol>

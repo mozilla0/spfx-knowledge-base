@@ -301,11 +301,31 @@ $mono: 'Cascadia Code', Consolas, 'Courier New', monospace;
   align-items: flex-start;
 }
 
+%thinScroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--kb-line-strong) transparent;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--kb-line-strong);
+    border-radius: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
 .main {
   flex: 999 1 560px;
   min-width: 0;
   padding: 24px 0 24px 32px;
   box-sizing: border-box;
+  border-left: 1px solid var(--kb-line);
+  min-height: 60vh;
 }
 
 // Seitenbaum
@@ -329,13 +349,19 @@ $mono: 'Cascadia Code', Consolas, 'Courier New', monospace;
 }
 
 // Navigation als Menübaum (Fluent 2 Tree)
+// Seitenbaum bleibt beim Scrollen stehen und scrollt bei Bedarf für sich
 .tree {
   flex: 1 1 260px;
   max-width: 300px;
   box-sizing: border-box;
   padding: 16px 12px 16px 0;
-  align-self: stretch;
-  border-right: 1px solid var(--kb-line);
+  align-self: flex-start;
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  @extend %thinScroll;
 }
 
 .treeFilter {
@@ -511,9 +537,14 @@ $mono: 'Cascadia Code', Consolas, 'Courier New', monospace;
   max-width: 280px;
   position: sticky;
   top: 16px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 4px 2px 2px; // Platz für den Kartenschatten
   display: flex;
   flex-direction: column;
   gap: 12px;
+  @extend %thinScroll;
 }
 
 .asideCard {
@@ -1927,17 +1958,22 @@ $mono: 'Cascadia Code', Consolas, 'Courier New', monospace;
 @container (max-width: 700px) {
   .main {
     padding-left: 0;
+    border-left: 0;
   }
 
   .tree {
     max-width: none;
-    border-right: 0;
-    border-bottom: 1px solid $border;
+    position: static;
+    max-height: none;
+    overflow: visible;
+    border-bottom: 1px solid var(--kb-line);
     padding-right: 0;
   }
 
   .aside {
     position: static;
     max-width: none;
+    max-height: none;
+    overflow: visible;
   }
 }
