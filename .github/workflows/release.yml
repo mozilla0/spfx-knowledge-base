@@ -1,0 +1,57 @@
+name: Release
+
+# Baut das SPFx-Paket und hängt es an ein GitHub-Release.
+# Auslöser: Tag im Format v1.2.3 pushen (z. B. git tag v0.3.1 && git push origin v0.3.1)
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Tests (gemeinsame Logik)
+        run: npm run test:shared
+
+      - name: Produktionsbuild und Paket
+        run: npm run build
+
+      - name: Version prüfen
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          TAG=${GITHUB_REF_NAME#v}
+          if [ "$PKG" != "$TAG" ]; then
+            echo "Tag $GITHUB_REF_NAME passt nicht zur Version $PKG in package.json" >&2
+            exit 1
+          fi
+
+      - name: Release erstellen
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Wissenswerk ${{ github.ref_name }}
+          generate_release_notes: true
+          files: sharepoint/solution/spfx-knowledge-base.sppkg
+
+      - name: Paket als Artefakt (manueller Lauf)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: spfx-knowledge-base-sppkg
+          path: sharepoint/solution/spfx-knowledge-base.sppkg

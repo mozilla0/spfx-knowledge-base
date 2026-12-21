@@ -151,6 +151,12 @@ Das Paket liegt danach unter `sharepoint/solution/spfx-knowledge-base.sppkg`.
 
 ## Bereitstellung
 
+Das fertige Paket gibt es unter [Releases](https://github.com/mozilla0/spfx-knowledge-base/releases) – `spfx-knowledge-base.sppkg` herunterladen und in den App-Katalog hochladen. Ein neues Release entsteht automatisch, wenn ein Tag `v<Version>` gepusht wird (Version muss zu `package.json` passen):
+
+```bash
+git tag v0.3.1 && git push origin v0.3.1
+```
+
 ```powershell
 Connect-PnPOnline -Url https://<tenant>.sharepoint.com/sites/appcatalog -Interactive
 Add-PnPApp -Path ./sharepoint/solution/spfx-knowledge-base.sppkg -Scope Tenant -Publish -Overwrite
