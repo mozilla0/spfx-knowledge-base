@@ -1977,3 +1977,38 @@ $mono: 'Cascadia Code', Consolas, 'Courier New', monospace;
     overflow: visible;
   }
 }
+
+// Weitere Aktionen (Umbenennen, Verschieben, Löschen)
+.moreButton {
+  padding: 0 8px;
+  min-width: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.manageList {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+
+  span {
+    margin-left: 4px;
+    opacity: 0.75;
+  }
+}
+
+:global(.ms-Button).dangerButton,
+.dangerButton {
+  background: #c50f1f;
+  border-color: #c50f1f;
+
+  &:hover {
+    background: #a80d1b;
+    border-color: #a80d1b;
+  }
+}

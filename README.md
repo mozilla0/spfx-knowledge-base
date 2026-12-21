@@ -24,6 +24,7 @@ Gelesen und geschrieben wird ausschliesslich über die SharePoint-REST-API im Ko
 - **Editor** mit Werkzeugleiste, geteilter Ansicht und Live-Vorschau. Speichern mit ETag-Prüfung (keine stillen Überschreibungen), `Ctrl+S`. Der Titel wird zusätzlich in die Spalte «Titel» geschrieben.
 - **Versionsverlauf** aus der Versionierung der Bibliothek: Liste mit Datum, Autor und Änderungsnotiz, Vergleich zweier beliebiger Versionen (nebeneinander, zeilenweise oder formatiert, inkl. geänderter Frontmatter-Eigenschaften) und Wiederherstellen einer älteren Version.
 - **Bilder und Dateien** wie bei GitHub: in den Editor ziehen, mit Ctrl+V einfügen (z. B. Screenshots) oder über die Werkzeugleiste auswählen. Während des Hochladens steht ein Platzhalter im Text, danach der fertige Markdown-Link.
+- **Umbenennen, Verschieben, Löschen** über das Menü «…» neben «Bearbeiten», für einzelne Seiten und ganze Bereiche. Links in allen anderen Seiten werden automatisch angepasst (siehe unten).
 - **Änderungsnotiz** beim Speichern (optional), gespeichert in der Spalte «Änderungsnotiz» (`KbChangeNote`).
 - **Suche** über die SharePoint-Suche (auf die Bibliothek und `.md` eingeschränkt) mit Fallback auf Titel und Pfade, solange noch nicht indexiert ist.
 - **Confluence-Import** direkt im Webpart aus dem HTML-Export (ZIP) oder per Kommandozeile über die REST API v2.
@@ -110,6 +111,23 @@ Im Editor gibt es drei Wege, wie bei GitHub:
 
 Bilder werden als `![Name](URL)` eingebettet, andere Dateien (PDF, Word …) als Link. Abgelegt wird unter `_assets/uploads/<Jahr>/<Monat>/` mit eindeutigem Dateinamen und **absolutem, serverrelativem URL** – damit bleiben die Bilder auch beim Microsoft-Import erhalten. Maximal 25 MB pro Datei; Speichern ist erst möglich, wenn alle Uploads fertig sind.
 
+## Umbenennen, Verschieben und Löschen
+
+Im Menü **…** neben «Bearbeiten»:
+
+- **Umbenennen:** neuer Titel und neuer Name in der Adresse (wird aus dem Titel vorgeschlagen). Bei einer Bereichsseite (`index.md`) wird der Ordner umbenannt.
+- **Verschieben:** neuen Ablageort im Ordnerbaum wählen. Ein Bereich wird mit allen Unterseiten verschoben.
+- **Löschen:** Seite bzw. Bereich landet im Papierkorb der Website und kann dort wiederhergestellt werden. Vorher zeigt das Webpart, welche Seiten noch hierher verlinken.
+
+Nach dem Umbenennen oder Verschieben werden alle Seiten der Wissensdatenbank durchgesehen und Links angepasst:
+
+- relative Links und Bilder, z. B. `[Teams](../m365/teams.md#abschnitt)`
+- Referenzlinks (`[id]: pfad.md`), HTML-Links (`<a href>`, `<img src>`) und serverrelative Links in die Bibliothek
+- `[[Wiki-Links]]` per Pfad, per Titel (bei Titeländerung) oder per Dateiname
+- die eigenen Links der verschobenen Seite, damit sie vom neuen Ort aus stimmen
+
+Code-Blöcke bleiben unverändert. Jede angepasste Seite erhält eine neue Version mit der Änderungsnotiz «Verschoben: … → …» bzw. «Umbenannt: …». Verschoben wird mit `SP.MoveCopyUtil`, der Versionsverlauf bleibt dabei erhalten. Die Startseite (`index.md` im Stammordner) kann nur einen neuen Titel erhalten.
+
 ## Versionierung
 
 Die Lösung nutzt die normale Versionierung der Dokumentbibliothek – jedes Speichern erzeugt eine Version.
@@ -165,7 +183,7 @@ nvm use
 npm install
 npm start                 # lokale Workbench
 npm run build             # Produktionsbuild + Paket
-npm run test:shared       # Tests für Frontmatter, Pfade, Versionsvergleich und Confluence-Umwandlung
+npm run test:shared       # Tests für Frontmatter, Pfade, Links anpassen, Umbenennen/Verschieben und Confluence
 ```
 
 Das Paket liegt danach unter `sharepoint/solution/spfx-knowledge-base.sppkg`.
@@ -177,11 +195,13 @@ Das Paket liegt danach unter `sharepoint/solution/spfx-knowledge-base.sppkg`.
 | `src/webparts/knowledgeBase/` | Webpart, React-Komponenten, Texte (`loc/`) |
 | `src/webparts/knowledgeBase/services/KbService.ts` | SharePoint-REST: Baum, Lesen/Speichern, Suche, Versionen, Zugriff, Folgen |
 | `src/webparts/recentDocs/` | Webpart «Zuletzt geändert» |
-| `src/shared/` | Markdown-Rendering, Frontmatter, Pfade, Versionsvergleich (ohne SPFx-Abhängigkeit) |
+| `src/webparts/knowledgeBase/services/pageOps.ts` | Umbenennen, Verschieben, Löschen und Anpassen der Links |
+| `src/shared/` | Markdown-Rendering, Frontmatter, Pfade, Links anpassen (`relink.ts`), Versionsvergleich (ohne SPFx-Abhängigkeit) |
 | `src/shared/confluence/` | Confluence → Markdown (Webpart und CLI) |
 | `src/shared/demoContent.ts` | Beispielinhalte (Quelle für Webpart und `demo-content/`) |
 | `tools/confluence-import/` | CLI für die Confluence REST API |
 | `tools/demo-content/` | Export der Beispielinhalte als Ordner |
+| `tools/loc-strings.js` | Quelle der Texte; im Ordner `loc/` mit `node ../../../../tools/loc-strings.js` erzeugen |
 | `demo-content/` | Beispielinhalte als Markdown-Ordner |
 | `docs/screenshots/` | Screenshots für dieses README |
 
@@ -190,7 +210,7 @@ Das Paket liegt danach unter `sharepoint/solution/spfx-knowledge-base.sppkg`.
 Das fertige Paket gibt es unter [Releases](https://github.com/mozilla0/spfx-knowledge-base/releases) – `spfx-knowledge-base.sppkg` herunterladen und in den App-Katalog hochladen. Für ein neues Release unter *Releases › Draft a new release* einen Tag `v<Version>` anlegen und veröffentlichen (Version muss zu `package.json` passen). Eine GitHub Action baut dann das Paket und hängt `spfx-knowledge-base.sppkg` automatisch an.
 
 ```bash
-gh release create v0.7.2 --title "Wissenswerk v0.7.2" --generate-notes
+gh release create v0.8.0 --title "Wissenswerk v0.8.0" --generate-notes
 ```
 
 ```powershell
@@ -200,12 +220,12 @@ Add-PnPApp -Path ./sharepoint/solution/spfx-knowledge-base.sppkg -Scope Tenant -
 
 Danach auf einer Seite das Webpart *Wissenswerk* einfügen und im Eigenschaftenbereich die Bibliothek wählen. Für eine Vollbild-Ansicht eignet sich eine Single-Part-App-Seite. Es sind keine API-Berechtigungen zu genehmigen.
 
-Bearbeiten, Neue Seite und Import erscheinen nur für Benutzer, die in der Bibliothek Elemente hinzufügen und bearbeiten dürfen.
+Bearbeiten, Neue Seite, Import sowie Umbenennen, Verschieben und Löschen erscheinen nur für Benutzer, die in der Bibliothek Elemente hinzufügen und bearbeiten dürfen.
 
 ## Bekannte Grenzen und nächste Schritte
 
 - Die Navigation nutzt den URL-Hash (`#/kb/…`); pro Seite sollte nur ein Exemplar des Webparts stehen.
-- Umbenennen und Verschieben von Seiten passt Links anderer Seiten noch nicht an.
+- Links werden nur in Markdown-Seiten dieser Wissensdatenbank angepasst, nicht in SharePoint-Seiten, Teams oder E-Mails.
 - Noch offen: «Verlinkt von» (Backlinks), Mermaid-Diagramme, Aufräumen nicht mehr verwendeter Uploads, Sortierung über `order` im Frontmatter, Entwürfe über Nebenversionen (veröffentlicht wird erst mit Hauptversion).
 
 ## Datenschutz

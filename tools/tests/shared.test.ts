@@ -145,3 +145,54 @@ test('Uploads: Zielpfad, Markdown und Platzhalter', async () => {
   assert.equal(ph, '![Wird hochgeladen: a.png …](#upload-id1)');
   assert.notEqual(ph, u.uploadPlaceholder('a.png', 'id2', true));
 });
+
+import { relinkMarkdown, pathMapper } from '../../src/shared/relink';
+
+const LIB = '/sites/kb/Freigegebene Dokumente';
+
+test('Links auf verschobene Seite anpassen', () => {
+  const md = '# A\n\nSiehe [Exchange](../m365/exchange.md#setup) und ![Bild](./bild.png).\n\n```\n[nicht](../m365/exchange.md)\n```\n\nInline `[x](../m365/exchange.md)`.\n';
+  const r = relinkMarkdown(md, {
+    oldPagePath: 'runbooks/a.md',
+    newPagePath: 'runbooks/a.md',
+    libraryUrl: LIB,
+    mapPath: pathMapper('m365/exchange.md', 'm365/exchange-online/index.md')
+  });
+  assert.equal(r.changed, 1);
+  assert.match(r.text, /\[Exchange\]\(\.\.\/m365\/exchange-online\/index\.md#setup\)/);
+  assert.match(r.text, /```\n\[nicht\]\(\.\.\/m365\/exchange\.md\)\n```/);
+  assert.match(r.text, /`\[x\]\(\.\.\/m365\/exchange\.md\)`/);
+});
+
+test('eigene Links einer verschobenen Seite neu berechnen', () => {
+  const md = '[Start](../index.md)\n![x](../_assets/uploads/x.png "Titel")\n[ext](https://example.com)\n[anker](#abschnitt)\n';
+  const r = relinkMarkdown(md, {
+    oldPagePath: 'a/seite.md',
+    newPagePath: 'b/c/seite.md',
+    libraryUrl: LIB,
+    mapPath: pathMapper('a/seite.md', 'b/c/seite.md')
+  });
+  assert.equal(r.changed, 2);
+  assert.match(r.text, /\[Start\]\(\.\.\/\.\.\/index\.md\)/);
+  assert.match(r.text, /!\[x\]\(\.\.\/\.\.\/_assets\/uploads\/x\.png "Titel"\)/);
+  assert.match(r.text, /https:\/\/example\.com/);
+  assert.match(r.text, /\(#abschnitt\)/);
+});
+
+test('Bereich verschieben, serverrelative Links, Referenzen, HTML und Wiki-Links', () => {
+  const md =
+    `[abs](${LIB.replace(/ /g, '%20')}/alt/x.md)\n[ref]: alt/y.md\n<img src="alt/bild.png">\n[[alt/x.md|X]] [[Alter Titel]] [[Anderes]]\n[ordner](alt/)\n`;
+  const r = relinkMarkdown(md, {
+    oldPagePath: 'start.md',
+    newPagePath: 'start.md',
+    libraryUrl: LIB,
+    mapPath: pathMapper('alt', 'neu/bereich'),
+    mapWiki: (t) => (t === 'alt/x.md' ? 'neu/bereich/x.md' : t === 'Alter Titel' ? 'Neuer Titel' : undefined)
+  });
+  assert.equal(r.changed, 6);
+  assert.match(r.text, /\(\/sites\/kb\/Freigegebene%20Dokumente\/neu\/bereich\/x\.md\)/);
+  assert.match(r.text, /\[ref\]: neu\/bereich\/y\.md/);
+  assert.match(r.text, /<img src="neu\/bereich\/bild\.png">/);
+  assert.match(r.text, /\[\[neu\/bereich\/x\.md\|X\]\] \[\[Neuer Titel\]\] \[\[Anderes\]\]/);
+  assert.match(r.text, /\[ordner\]\(neu\/bereich\/\)/);
+});

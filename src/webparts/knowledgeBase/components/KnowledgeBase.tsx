@@ -1,6 +1,6 @@
 import * as React from 'react';
 import * as strings from 'KnowledgeBaseWebPartStrings';
-import { Spinner, MessageBar, MessageBarType, PrimaryButton, DefaultButton } from '@fluentui/react';
+import { Spinner, MessageBar, MessageBarType, PrimaryButton, DefaultButton, ContextualMenu, DirectionalHint } from '@fluentui/react';
 import styles from './KnowledgeBase.module.scss';
 import type { IKnowledgeBaseProps } from './IKnowledgeBaseProps';
 import type { IKbNode } from '../../../shared/types';
@@ -9,6 +9,7 @@ import { DemoInstaller } from './DemoInstaller';
 import { ArticleView } from './ArticleView';
 import { Editor } from './Editor';
 import { SearchView } from './SearchView';
+import { ManagePanel, type ManageMode } from './ManagePanel';
 import { buildIndex, crumbs, folderOfPage, navigate, parseRoute, routeHash, type Route } from './util';
 
 // Import-Assistent (JSZip, Turndown) erst bei Bedarf laden
@@ -58,6 +59,9 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
   const [query, setQuery] = React.useState('');
   const [searchOpen, setSearchOpen] = React.useState(false);
   const rootRef = React.useRef<HTMLElement>(null);
+  const moreRef = React.useRef<HTMLButtonElement>(null);
+  const [menuOpen, setMenuOpen] = React.useState(false);
+  const [manage, setManage] = React.useState<{ mode: ManageMode; path: string } | undefined>();
   const routeKey = window.location.hash;
 
   // Beim Wechsel der Seite zum Anfang des Webparts springen, falls man weiter unten war
@@ -263,7 +267,47 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
         {canEdit && !isEditing && (
           <>
             {currentPath && node && route.kind !== 'search' && route.kind !== 'import' && (
-              <a className={styles.primaryButton} href={routeHash({ kind: 'edit', path: currentPath })}>{strings.Edit}</a>
+              <>
+                <a className={styles.primaryButton} href={routeHash({ kind: 'edit', path: currentPath })}>{strings.Edit}</a>
+                <button
+                  ref={moreRef}
+                  type="button"
+                  className={`${styles.secondaryButton} ${styles.moreButton}`}
+                  aria-label={strings.ManageMore}
+                  title={strings.ManageMore}
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen(!menuOpen)}
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+                    <circle cx="3.5" cy="8" r="1.3" />
+                    <circle cx="8" cy="8" r="1.3" />
+                    <circle cx="12.5" cy="8" r="1.3" />
+                  </svg>
+                </button>
+                {menuOpen && (
+                  <ContextualMenu
+                    target={moreRef}
+                    directionalHint={DirectionalHint.bottomRightEdge}
+                    onDismiss={() => setMenuOpen(false)}
+                    items={[
+                      { key: 'rename', text: strings.Rename, onClick: () => setManage({ mode: 'rename', path: currentPath }) },
+                      {
+                        key: 'move',
+                        text: strings.Move,
+                        disabled: !!node.isFolder && !node.path,
+                        onClick: () => setManage({ mode: 'move', path: currentPath })
+                      },
+                      {
+                        key: 'delete',
+                        text: strings.Delete,
+                        disabled: !!node.isFolder && !node.path,
+                        onClick: () => setManage({ mode: 'delete', path: currentPath })
+                      }
+                    ]}
+                  />
+                )}
+              </>
             )}
             <a className={styles.secondaryButton} href={routeHash({ kind: 'new', parent: newParent })}>+ {strings.NewPage}</a>
             <a className={styles.secondaryButton} href={routeHash({ kind: 'import' })}>{strings.ConfluenceImport}</a>
@@ -274,6 +318,22 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
         {showSide && <TreeNav root={tree} currentPath={currentPath} homePath={homePath} homeTitle={title || strings.Home} pageCount={index.pages.length} libraryTitle={libraryTitle} />}
         <main className={styles.main}>{main}</main>
       </div>
+      {manage && index.byPath.get(manage.path) && (
+        <ManagePanel
+          mode={manage.mode}
+          service={service}
+          index={index}
+          root={tree}
+          pagePath={manage.path}
+          node={index.byPath.get(manage.path) as IKbNode}
+          onDismiss={() => setManage(undefined)}
+          onDone={(p) => {
+            setManage(undefined);
+            refresh();
+            navigate(p ? { kind: 'page', path: p } : { kind: 'home' });
+          }}
+        />
+      )}
     </section>
   );
 }

@@ -420,6 +420,103 @@ export class KbService {
     await this._setFields(path, frontmatter.title, note ?? '');
   }
 
+  // ---------------------------------------------------------------------------
+  // Umbenennen, Verschieben, Löschen
+  // ---------------------------------------------------------------------------
+
+  private _abs(path: string): string {
+    return `${new URL(this._webUrl).origin}${this.toServerUrl(path)}`;
+  }
+
+  public async folderExists(path: string): Promise<boolean> {
+    const res = await this._http.get(
+      `${this._webUrl}/_api/web/GetFolderByServerRelativePath(decodedurl='${q(this.toServerUrl(path))}')?$select=Exists`,
+      SPHttpClient.configurations.v1,
+      { headers: { Accept: NOMETA } }
+    );
+    if (!res.ok) return false;
+    return ((await res.json()) as { Exists: boolean }).Exists;
+  }
+
+  /** Verschiebt bzw. benennt eine Datei um (innerhalb der Website, Versionsverlauf bleibt erhalten). */
+  public async moveFile(from: string, to: string): Promise<void> {
+    if (from === to) return;
+    if (await this.fileExists(to)) throw new ExistsError(to);
+    await this.ensureFolder(dirname(to));
+    await this._move('MoveFileByPath', from, to);
+  }
+
+  /** Verschiebt bzw. benennt einen Ordner samt Inhalt um. */
+  public async moveFolder(from: string, to: string): Promise<void> {
+    if (from === to) return;
+    if (!(await this.folderExists(from))) throw new Error(`Ordner «${from}» nicht gefunden.`);
+    if (await this.folderExists(to)) throw new ExistsError(to);
+    await this.ensureFolder(dirname(to));
+    await this._move('MoveFolderByPath', from, to);
+    this._folders.clear();
+  }
+
+  private async _move(method: 'MoveFileByPath' | 'MoveFolderByPath', from: string, to: string): Promise<void> {
+    await this._check(
+      await this._post(
+        `${this._webUrl}/_api/SP.MoveCopyUtil.${method}()`,
+        JSON.stringify({
+          srcPath: { DecodedUrl: this._abs(from) },
+          destPath: { DecodedUrl: this._abs(to) },
+          options: { KeepBoth: false, ResetAuthorAndCreatedOnCopy: false, ShouldBypassSharedLocks: true }
+        })
+      )
+    );
+  }
+
+  /** Verschiebt eine Datei in den Papierkorb der Website. */
+  public async recycleFile(path: string): Promise<void> {
+    await this._check(
+      await this._post(`${this._webUrl}/_api/web/GetFileByServerRelativePath(decodedurl='${q(this.toServerUrl(path))}')/recycle()`, undefined)
+    );
+  }
+
+  /** Verschiebt einen Ordner samt Inhalt in den Papierkorb der Website. */
+  public async recycleFolder(path: string): Promise<void> {
+    await this._check(
+      await this._post(`${this._webUrl}/_api/web/GetFolderByServerRelativePath(decodedurl='${q(this.toServerUrl(path))}')/recycle()`, undefined)
+    );
+    this._folders.clear();
+  }
+
+  /** Liest den unveränderten Dateiinhalt samt ETag. */
+  public async readText(path: string): Promise<{ text: string; etag: string }> {
+    const file = `${this._webUrl}/_api/web/GetFileByServerRelativePath(decodedurl='${q(this.toServerUrl(path))}')`;
+    const [contentRes, propsRes] = await Promise.all([
+      this._http.get(`${file}/$value`, SPHttpClient.configurations.v1, { headers: { Accept: 'text/plain' } }),
+      this._http.get(`${file}?$select=ETag`, SPHttpClient.configurations.v1, { headers: { Accept: NOMETA } })
+    ]);
+    await this._check(contentRes);
+    await this._check(propsRes);
+    return { text: await contentRes.text(), etag: ((await propsRes.json()) as { ETag?: string }).ETag ?? '' };
+  }
+
+  /** Schreibt den Dateiinhalt unverändert zurück (mit Konfliktprüfung) und setzt eine Änderungsnotiz. */
+  public async writeText(path: string, text: string, etag: string, note: string): Promise<void> {
+    await this._check(
+      await this._post(
+        `${this._webUrl}/_api/web/GetFileByServerRelativePath(decodedurl='${q(this.toServerUrl(path))}')/$value`,
+        text,
+        { 'X-HTTP-Method': 'PUT', 'IF-MATCH': etag || '*', 'Content-Type': 'text/plain' }
+      )
+    );
+    try {
+      await this._setFields(path, undefined, note);
+    } catch {
+      // Notiz ist optional
+    }
+  }
+
+  /** Setzt die Spalte «Titel» (z. B. nach dem Umbenennen). */
+  public setTitle(path: string, title: string, note: string): Promise<void> {
+    return this._setFields(path, title, note);
+  }
+
   /** Importiert eine Markdown-Seite (z. B. aus Confluence). Gibt false zurück, wenn übersprungen. */
   public async importPage(path: string, content: string, title: string, overwrite: boolean, note = 'Import aus Confluence'): Promise<boolean> {
     if (!overwrite && (await this.fileExists(path))) return false;
