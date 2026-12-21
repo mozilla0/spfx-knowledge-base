@@ -151,10 +151,10 @@ Das Paket liegt danach unter `sharepoint/solution/spfx-knowledge-base.sppkg`.
 
 ## Bereitstellung
 
-Das fertige Paket gibt es unter [Releases](https://github.com/mozilla0/spfx-knowledge-base/releases) – `spfx-knowledge-base.sppkg` herunterladen und in den App-Katalog hochladen. Ein neues Release entsteht automatisch, wenn ein Tag `v<Version>` gepusht wird (Version muss zu `package.json` passen):
+Das fertige Paket gibt es unter [Releases](https://github.com/mozilla0/spfx-knowledge-base/releases) – `spfx-knowledge-base.sppkg` herunterladen und in den App-Katalog hochladen. Für ein neues Release unter *Releases › Draft a new release* einen Tag `v<Version>` anlegen und veröffentlichen (Version muss zu `package.json` passen). Eine GitHub Action baut dann das Paket und hängt `spfx-knowledge-base.sppkg` automatisch an.
 
 ```bash
-git tag v0.3.1 && git push origin v0.3.1
+gh release create v0.3.1 --title "Wissenswerk v0.3.1" --generate-notes
 ```
 
 ```powershell
