@@ -41,7 +41,7 @@ define([], function() {
     "TitleLabel": "Title",
     "TagsLabel": "Tags (comma separated)",
     "OwnerLabel": "Owner",
-    "ReviewByLabel": "Review by (YYYY-MM-DD)",
+    "ReviewByLabel": "Review by (optional)",
     "ParentLabel": "Place under",
     "RootFolder": "(top level)",
     "Cancel": "Cancel",
@@ -139,6 +139,11 @@ define([], function() {
     "UploadTooLarge": "{0} is larger than 25 MB and was not uploaded.",
     "Copy": "Copy",
     "Copied": "Copied ✓",
+    "FolderSearchPlaceholder": "Search sections",
+    "NewSubfolderIn": "New subsection in",
+    "NewSubfolderPlaceholder": "Subsection name",
+    "NewSubfolderAdd": "Add",
+    "NewFolderBadge": "new",
     "NoEditPermission": "You don't have permission to edit pages."
   };
 });

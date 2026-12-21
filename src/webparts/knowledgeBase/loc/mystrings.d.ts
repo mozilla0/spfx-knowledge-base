@@ -138,6 +138,11 @@ declare interface IKnowledgeBaseWebPartStrings {
   UploadTooLarge: string;
   Copy: string;
   Copied: string;
+  FolderSearchPlaceholder: string;
+  NewSubfolderIn: string;
+  NewSubfolderPlaceholder: string;
+  NewSubfolderAdd: string;
+  NewFolderBadge: string;
   NoEditPermission: string;
 }
 

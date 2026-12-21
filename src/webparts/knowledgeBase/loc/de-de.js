@@ -41,7 +41,7 @@ define([], function() {
     "TitleLabel": "Titel",
     "TagsLabel": "Tags (durch Komma getrennt)",
     "OwnerLabel": "Besitzer",
-    "ReviewByLabel": "Prüfen bis (JJJJ-MM-TT)",
+    "ReviewByLabel": "Prüfen bis (optional)",
     "ParentLabel": "Ablegen unter",
     "RootFolder": "(oberste Ebene)",
     "Cancel": "Abbrechen",
@@ -139,6 +139,11 @@ define([], function() {
     "UploadTooLarge": "{0} ist grösser als 25 MB und wurde nicht hochgeladen.",
     "Copy": "Kopieren",
     "Copied": "Kopiert ✓",
+    "FolderSearchPlaceholder": "Bereich suchen",
+    "NewSubfolderIn": "Neuer Unterbereich in",
+    "NewSubfolderPlaceholder": "Name des Unterbereichs",
+    "NewSubfolderAdd": "Anlegen",
+    "NewFolderBadge": "neu",
     "NoEditPermission": "Du hast keine Berechtigung, Seiten zu bearbeiten."
   };
 });

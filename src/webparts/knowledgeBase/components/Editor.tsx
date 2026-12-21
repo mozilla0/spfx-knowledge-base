@@ -16,6 +16,7 @@ import {
 } from '../../../shared/uploads';
 import { isConflictError, isExistsError, type KbService } from '../services/KbService';
 import { calloutLabels, fmt, resolveWiki, type IKbIndex } from './util';
+import { FolderPicker } from './FolderPicker';
 
 export interface IEditorProps {
   service: KbService;
@@ -251,7 +252,7 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
 
   if (loading) return <Spinner label={strings.Loading} className={styles.spinner} />;
 
-  const folderOptions = Array.from(index.folders.keys()).sort((a, b) => a.localeCompare(b, 'de-CH'));
+  const rootFolder = index.folders.get('');
 
   return (
     <div className={styles.editor}>
@@ -283,15 +284,11 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
       {error && <MessageBar messageBarType={MessageBarType.error} onDismiss={() => setError(undefined)}>{error}</MessageBar>}
 
       <div className={styles.editorFields}>
-        {isNew && (
-          <label className={styles.field}>
-            <span className={styles.fieldLabel}>{strings.ParentLabel}</span>
-            <select className={styles.input} value={folder} onChange={(e) => setFolder(e.target.value)}>
-              {folderOptions.map((f) => (
-                <option key={f} value={f}>{f || strings.RootFolder}</option>
-              ))}
-            </select>
-          </label>
+        {isNew && rootFolder && (
+          <div className={styles.field}>
+            <label htmlFor="kb-parent" className={styles.fieldLabel}>{strings.ParentLabel}</label>
+            <FolderPicker id="kb-parent" root={rootFolder} value={folder} onChange={setFolder} />
+          </div>
         )}
         <label className={styles.field}>
           <span className={styles.fieldLabel}>{strings.TagsLabel}</span>
@@ -303,7 +300,13 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
         </label>
         <label className={styles.field}>
           <span className={styles.fieldLabel}>{strings.ReviewByLabel}</span>
-          <input className={styles.input} value={reviewBy} onChange={(e) => setReviewBy(e.target.value)} placeholder="2027-06-30" />
+          <input
+            // Datumsauswahl nur bei ISO-Format; andere Altwerte bleiben als Text erhalten und gehen nicht verloren
+            type={!reviewBy || /^\d{4}-\d{2}-\d{2}$/.test(reviewBy) ? 'date' : 'text'}
+            className={styles.input}
+            value={reviewBy}
+            onChange={(e) => setReviewBy(e.target.value)}
+          />
         </label>
       </div>
 
