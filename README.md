@@ -30,6 +30,30 @@ Gelesen und geschrieben wird ausschliesslich über die SharePoint-REST-API im Ko
 - Inhalte sind gerendertes HTML nach DOMPurify-Bereinigung; Skripte aus Markdown werden nicht ausgeführt.
 - Deutsch (CH/DE) und Englisch, Theme-Farben der Website, auch als Single-Part-App-Seite nutzbar.
 
+## Webpart «Zuletzt geändert»
+
+Das Paket enthält ein zweites Webpart, **Wissenswerk: Zuletzt geändert**, z. B. für die Intranet-Startseite:
+
+- Liste der zuletzt geänderten Wissensseiten mit Bereich, Autor, Zeitpunkt («vor 5 Min.») und Vertraulichkeitsbezeichnung.
+- **Autoren folgen:** Bei jedem Eintrag «Folgen» anklicken. Die Registerkarte **Gefolgt** zeigt dann nur Änderungen dieser Personen. Gespeichert wird über die SharePoint-Funktion «Personen folgen» im eigenen Benutzerprofil; ist sie im Tenant nicht verfügbar, merkt sich das Webpart die Auswahl im Browser.
+- Einstellungen: Bibliothek, Titel, Anzahl Einträge, Seite mit dem Wissenswerk-Webpart (dorthin führen die Links), Folgen ein/aus.
+- SharePoint filtert die Liste nach Berechtigungen: eingeschränkte Seiten sieht nur, wer sie lesen darf.
+
+## Zugriff: öffentliche und eingeschränkte Inhalte
+
+In der Leseansicht zeigt die Karte **Zugriff**, ob eine Seite öffentlich (alle mit Zugriff auf die Wissensdatenbank) oder eingeschränkt ist – und ob die Einschränkung auf der Seite selbst liegt oder vom Bereich geerbt ist.
+
+Wer Berechtigungen verwalten darf, sieht **Zugriff verwalten**:
+
+- **Gilt für:** nur diese Seite oder den ganzen Bereich (Ordner samt Unterseiten).
+- **Wer darf lesen:** öffentlich oder eingeschränkt auf ausgewählte Personen und Gruppen (Microsoft-365-, Sicherheits- und SharePoint-Gruppen), je mit **Lesen** oder **Bearbeiten**.
+- Websitebesitzer und die Person, die den Zugriff einschränkt, behalten immer Zugriff.
+- Technisch sind das eigene SharePoint-Berechtigungen (Vererbung unterbrochen) – kein Frontmatter-Flag. Wer keinen Zugriff hat, sieht die Seite weder im Baum noch in der Suche oder in «Zuletzt geändert». «Öffentlich» stellt die Vererbung wieder her.
+
+## Vertraulichkeitsbezeichnungen (Microsoft Purview)
+
+Ist auf einer Datei eine Purview-Vertraulichkeitsbezeichnung gesetzt, zeigt Wissenswerk sie als Badge in der Leseansicht und in «Zuletzt geändert». Gelesen wird die Spalte `_DisplayName` der Bibliothek; es entstehen keine Zusatzkosten. Gesetzt werden Bezeichnungen weiterhin in SharePoint (Dateidetails) oder automatisch über Purview-Richtlinien.
+
 ## Beispielinhalte
 
 Ist die gewählte Bibliothek leer, bietet das Webpart **Beispielinhalte anlegen** an (nur mit Bearbeitungsrecht). Es entstehen 12 Seiten in verschachtelten Ordnern (Erste Schritte, M365 › Exchange Online / Teams, Runbooks) und ein Bild unter `_assets/demo/`. Die Seiten zeigen alle Funktionen: Frontmatter, Hinweisboxen, Code, Tabellen, Wiki- und relative Links. Die Seite *Dynamische Verteilerlisten* wird zweimal gespeichert – mit Änderungsnotiz –, damit der Versionsvergleich sofort etwas zeigt. Bestehende Dateien werden nicht überschrieben.
@@ -151,7 +175,8 @@ Das Paket liegt danach unter `sharepoint/solution/spfx-knowledge-base.sppkg`.
 | Pfad | Inhalt |
 | --- | --- |
 | `src/webparts/knowledgeBase/` | Webpart, React-Komponenten, Texte (`loc/`) |
-| `src/webparts/knowledgeBase/services/KbService.ts` | SharePoint-REST: Baum, Lesen/Speichern, Suche |
+| `src/webparts/knowledgeBase/services/KbService.ts` | SharePoint-REST: Baum, Lesen/Speichern, Suche, Versionen, Zugriff, Folgen |
+| `src/webparts/recentDocs/` | Webpart «Zuletzt geändert» |
 | `src/shared/` | Markdown-Rendering, Frontmatter, Pfade, Versionsvergleich (ohne SPFx-Abhängigkeit) |
 | `src/shared/confluence/` | Confluence → Markdown (Webpart und CLI) |
 | `src/shared/demoContent.ts` | Beispielinhalte (Quelle für Webpart und `demo-content/`) |
@@ -165,7 +190,7 @@ Das Paket liegt danach unter `sharepoint/solution/spfx-knowledge-base.sppkg`.
 Das fertige Paket gibt es unter [Releases](https://github.com/mozilla0/spfx-knowledge-base/releases) – `spfx-knowledge-base.sppkg` herunterladen und in den App-Katalog hochladen. Für ein neues Release unter *Releases › Draft a new release* einen Tag `v<Version>` anlegen und veröffentlichen (Version muss zu `package.json` passen). Eine GitHub Action baut dann das Paket und hängt `spfx-knowledge-base.sppkg` automatisch an.
 
 ```bash
-gh release create v0.6.0 --title "Wissenswerk v0.6.0" --generate-notes
+gh release create v0.7.0 --title "Wissenswerk v0.7.0" --generate-notes
 ```
 
 ```powershell

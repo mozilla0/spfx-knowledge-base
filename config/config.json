@@ -9,6 +9,14 @@
           "manifest": "./src/webparts/knowledgeBase/KnowledgeBaseWebPart.manifest.json"
         }
       ]
+    },
+    "recent-docs-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/recentDocs/RecentDocsWebPart.js",
+          "manifest": "./src/webparts/recentDocs/RecentDocsWebPart.manifest.json"
+        }
+      ]
     }
   },
   "externals": {},

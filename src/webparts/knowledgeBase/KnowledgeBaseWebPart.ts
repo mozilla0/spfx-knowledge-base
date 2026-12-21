@@ -15,23 +15,12 @@ import * as strings from 'KnowledgeBaseWebPartStrings';
 import KnowledgeBase from './components/KnowledgeBase';
 import type { IKnowledgeBaseProps } from './components/IKnowledgeBaseProps';
 import { KbService } from './services/KbService';
+import { isDarkTheme } from '../../shared/theme';
 
 export interface IKnowledgeBaseWebPartProps {
   listId: string;
   title: string;
   showTree: boolean;
-}
-
-/** Relative Helligkeit einer Hex-Farbe (0 = schwarz, 1 = weiss). */
-function luminance(color: string): number {
-  const m = /^#?([0-9a-f]{6})$/i.exec(color.trim());
-  if (!m) return 1;
-  const n = parseInt(m[1], 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
-    const c = v / 255;
-    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  });
-  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
 }
 
 export default class KnowledgeBaseWebPart extends BaseClientSideWebPart<IKnowledgeBaseWebPartProps> {
@@ -105,8 +94,7 @@ export default class KnowledgeBaseWebPart extends BaseClientSideWebPart<IKnowled
   protected onThemeChanged(currentTheme: IReadonlyTheme | undefined): void {
     if (!currentTheme) return;
     // Dunkel, wenn invertierter Abschnitt oder dunkler Seitenhintergrund (dunkles Site-Theme)
-    const bg = currentTheme.semanticColors?.bodyBackground ?? currentTheme.palette?.white ?? '#ffffff';
-    this._isDarkTheme = !!currentTheme.isInverted || luminance(bg) < 0.4;
+    this._isDarkTheme = isDarkTheme(currentTheme);
     if (this._root) this.render();
   }
 

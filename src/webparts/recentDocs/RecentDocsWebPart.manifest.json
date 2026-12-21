@@ -1,0 +1,29 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx/client-side-web-part-manifest.schema.json",
+  "id": "0319fc6f-716c-47bb-9996-937758e741de",
+  "alias": "RecentDocsWebPart",
+  "componentType": "WebPart",
+  "version": "*",
+  "manifestVersion": 2,
+  "requiresCustomScript": false,
+  "supportedHosts": ["SharePointWebPart", "SharePointFullPage"],
+  "supportsThemeVariants": true,
+
+  "preconfiguredEntries": [{
+    "groupId": "5c03119e-3074-46fd-976b-c60198311f70",
+    "group": { "default": "Advanced", "de-de": "Erweitert" },
+    "title": { "default": "Wissenswerk: Recently changed", "de-de": "Wissenswerk: Zuletzt geändert" },
+    "description": {
+      "default": "Recently changed knowledge pages, follow authors",
+      "de-de": "Zuletzt geänderte Wissensseiten, Autoren folgen"
+    },
+    "officeFabricIconFontName": "History",
+    "properties": {
+      "listId": "",
+      "title": "",
+      "count": 10,
+      "kbPageUrl": "",
+      "showFollowed": true
+    }
+  }]
+}

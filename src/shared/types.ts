@@ -24,6 +24,8 @@ export interface IKbNode {
   serverRelativeUrl: string;
   modified?: string;
   editor?: string;
+  /** Purview-Vertraulichkeitsbezeichnung (Anzeigename), falls gesetzt. */
+  label?: string;
   children: IKbNode[];
   /** Bei Ordnern: Pfad der zugehörigen index.md bzw. README.md, falls vorhanden. */
   pagePath?: string;
@@ -48,4 +50,44 @@ export interface ISearchHit {
   title: string;
   summaryHtml: string;
   modified?: string;
+}
+
+export interface IRecentDoc {
+  path: string;
+  title: string;
+  modified: string;
+  editorName: string;
+  editorEmail: string;
+  label?: string;
+}
+
+export type AccessRole = 'read' | 'edit';
+
+export interface IAccessEntry {
+  /** SharePoint-Principal-ID (nach ensureUser) oder 0, solange noch nicht aufgelöst. */
+  principalId: number;
+  /** Anmeldename bzw. Schlüssel aus der Personenauswahl. */
+  key: string;
+  title: string;
+  isGroup: boolean;
+  role: AccessRole;
+}
+
+export interface IAccessInfo {
+  /** true = eingeschränkter Lesekreis (eigene Berechtigungen). */
+  restricted: boolean;
+  /** Wo die eigenen Berechtigungen gesetzt sind: auf der Seite oder auf einem Bereich (Ordnerpfad). */
+  scope?: { kind: 'page' | 'folder'; path: string };
+  /** Darf der aktuelle Benutzer den Zugriff verwalten? */
+  canManage: boolean;
+  /** Personen/Gruppen mit Zugriff (nur wenn lesbar). */
+  entries?: IAccessEntry[];
+}
+
+export interface IPeopleResult {
+  key: string;
+  title: string;
+  description: string;
+  isGroup: boolean;
+  spGroupId?: number;
 }

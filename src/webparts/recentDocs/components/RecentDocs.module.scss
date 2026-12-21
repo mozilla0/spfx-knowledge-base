@@ -1,0 +1,238 @@
+$primary: "[theme:themePrimary, default:#0F6CBD]";
+$text: "[theme:bodyText, default:#242424]";
+$textSub: "[theme:bodySubtext, default:#616161]";
+
+.recent {
+  --rd-line: rgba(127, 127, 127, 0.22);
+  --rd-soft: rgba(127, 127, 127, 0.08);
+  --rd-label: #7B4FB8;
+  --rd-label-bg: rgba(123, 79, 184, 0.1);
+  --rd-avatar: rgba(15, 108, 189, 0.1);
+  --rd-avatar-text: #0F6CBD;
+  color: $text;
+  font-size: 14px;
+
+  a {
+    color: $text;
+    text-decoration: none;
+  }
+}
+
+.dark {
+  --rd-label: #B9A3FF;
+  --rd-label-bg: rgba(185, 163, 255, 0.14);
+  --rd-avatar: rgba(108, 184, 246, 0.16);
+  --rd-avatar-text: #6CB8F6;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+%tabBase {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  color: $textSub;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--rd-soft);
+    color: $text;
+  }
+}
+
+.tab {
+  @extend %tabBase;
+}
+
+.tabActive {
+  @extend %tabBase;
+  color: $text;
+  font-weight: 600;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: $primary;
+  }
+}
+
+.count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--rd-soft);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  display: flex;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--rd-line);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.icon {
+  flex: 0 0 20px;
+  margin-top: 2px;
+  color: $textSub;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.docLink {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 20px;
+
+  &:hover {
+    color: $primary !important;
+    text-decoration: underline !important;
+  }
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--rd-label-bg);
+  color: var(--rd-label);
+}
+
+.crumbs {
+  margin-top: 2px;
+  font-size: 12px;
+  color: $textSub;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: $textSub;
+}
+
+.avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--rd-avatar);
+  color: var(--rd-avatar-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+%followBase {
+  margin-left: auto;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.follow {
+  @extend %followBase;
+  border: 1px solid var(--rd-line);
+  background: transparent;
+  color: $text;
+
+  &:hover {
+    border-color: $primary;
+  }
+}
+
+.followActive {
+  @extend %followBase;
+  border: 1px solid $primary;
+  background: transparent;
+  color: $primary;
+  font-weight: 600;
+}
+
+.empty {
+  padding: 24px;
+  text-align: center;
+  border: 1px dashed var(--rd-line);
+  border-radius: 8px;
+}
+
+.emptyText {
+  color: $textSub;
+  padding: 16px 4px;
+  margin: 0;
+}
+
+.note {
+  margin: 8px 4px 0;
+  font-size: 12px;
+  color: $textSub;
+}
+
+.spinner {
+  padding: 24px 0;
+}

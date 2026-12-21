@@ -1,5 +1,5 @@
 import { SPHttpClient, type SPHttpClientResponse, type ISPHttpClientOptions } from '@microsoft/sp-http';
-import type { IKbNode, IKbPage, IFrontmatter, ISearchHit } from '../../../shared/types';
+import type { IKbNode, IKbPage, IFrontmatter, ISearchHit, IRecentDoc, IAccessInfo, IAccessEntry, IPeopleResult, AccessRole } from '../../../shared/types';
 import { parseFrontmatter, serializeFrontmatter } from '../../../shared/frontmatter';
 import { basename, dirname, humanize, isIndexFile, joinPath } from '../../../shared/paths';
 import DOMPurify from 'dompurify';
@@ -52,7 +52,8 @@ interface IListRow {
   Title?: string;
   Modified?: string;
   'Modified.'?: string;
-  Editor?: { title: string }[];
+  Editor?: { title: string; email?: string; id?: string }[];
+  _DisplayName?: string;
 }
 
 const NOMETA = 'application/json;odata=nometadata';
@@ -148,7 +149,7 @@ export class KbService {
     const viewXml =
       "<View Scope='RecursiveAll'><Query><OrderBy><FieldRef Name='FileLeafRef'/></OrderBy></Query>" +
       "<ViewFields><FieldRef Name='FileRef'/><FieldRef Name='FileLeafRef'/><FieldRef Name='FSObjType'/>" +
-      "<FieldRef Name='Title'/><FieldRef Name='Modified'/><FieldRef Name='Editor'/></ViewFields>" +
+      "<FieldRef Name='Title'/><FieldRef Name='Modified'/><FieldRef Name='Editor'/><FieldRef Name='_DisplayName'/></ViewFields>" +
       "<RowLimit Paged='TRUE'>5000</RowLimit></View>";
     const rows: IListRow[] = [];
     let next = '';
@@ -202,6 +203,7 @@ export class KbService {
       const title = r.Title?.trim() || humanize(r.FileLeafRef);
       const modified = r['Modified.'] ?? r.Modified;
       const editor = r.Editor?.[0]?.title;
+      const label = r._DisplayName?.trim() || undefined;
       if (isIndexFile(r.FileLeafRef)) {
         // index.md bzw. README.md gehört zum Ordner
         if (!parent.pagePath || r.FileLeafRef.toLowerCase() === 'index.md') {
@@ -209,6 +211,7 @@ export class KbService {
           if (r.Title?.trim()) parent.title = r.Title.trim();
           parent.modified = modified;
           parent.editor = editor;
+          parent.label = label;
         }
         continue;
       }
@@ -220,6 +223,7 @@ export class KbService {
         serverRelativeUrl: r.FileRef,
         modified,
         editor,
+        label,
         children: []
       });
     }
@@ -456,6 +460,262 @@ export class KbService {
       });
     }
     return hits;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Zuletzt geändert
+  // ---------------------------------------------------------------------------
+
+  /** Zuletzt geänderte Markdown-Seiten, neueste zuerst (sicherheitsgefiltert durch SharePoint). */
+  public async getRecent(limit: number): Promise<IRecentDoc[]> {
+    const viewXml =
+      "<View Scope='RecursiveAll'><Query><Where><And>" +
+      "<Eq><FieldRef Name='FSObjType'/><Value Type='Integer'>0</Value></Eq>" +
+      "<Eq><FieldRef Name='File_x0020_Type'/><Value Type='Text'>md</Value></Eq>" +
+      "</And></Where><OrderBy><FieldRef Name='Modified' Ascending='FALSE'/></OrderBy></Query>" +
+      "<ViewFields><FieldRef Name='FileRef'/><FieldRef Name='FileLeafRef'/><FieldRef Name='Title'/>" +
+      "<FieldRef Name='Modified'/><FieldRef Name='Editor'/><FieldRef Name='_DisplayName'/></ViewFields>" +
+      `<RowLimit>${Math.min(Math.max(limit * 2, 20), 500)}</RowLimit></View>`;
+    const res = await this._check(
+      await this._post(
+        `${this._webUrl}/_api/web/lists(guid'${this._listId}')/RenderListDataAsStream`,
+        JSON.stringify({ parameters: { RenderOptions: 2, ViewXml: viewXml, DatesInUtc: true } })
+      )
+    );
+    const json = (await res.json()) as { Row: IListRow[] };
+    const prefix = `${this.libraryUrl}/`;
+    const out: IRecentDoc[] = [];
+    for (const r of json.Row) {
+      if (!r.FileRef.startsWith(prefix)) continue;
+      const path = r.FileRef.slice(prefix.length);
+      if (path.split('/').some((seg) => seg.startsWith('_') || seg.startsWith('.'))) continue;
+      out.push({
+        path,
+        title: r.Title?.trim() || humanize(r.FileLeafRef),
+        modified: r['Modified.'] ?? r.Modified ?? '',
+        editorName: r.Editor?.[0]?.title ?? '',
+        editorEmail: (r.Editor?.[0]?.email ?? '').toLowerCase(),
+        label: r._DisplayName?.trim() || undefined
+      });
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Personen folgen (SharePoint Social Following, gespeichert im Benutzerprofil)
+  // ---------------------------------------------------------------------------
+
+  private static _accountName(email: string): string {
+    return `i:0#.f|membership|${email.toLowerCase()}`;
+  }
+
+  /** E-Mail-Adressen der Personen, denen der aktuelle Benutzer folgt. */
+  public async getFollowedPeople(): Promise<string[]> {
+    const res = await this._check(
+      await this._http.get(`${this._webUrl}/_api/social.following/my/followed(types=1)`, SPHttpClient.configurations.v1, {
+        headers: { Accept: NOMETA }
+      })
+    );
+    const json = (await res.json()) as { value?: { EmailAddress?: string; AccountName?: string }[] };
+    return (json.value ?? [])
+      .map((a) => (a.EmailAddress || (a.AccountName ?? '').split('|').pop() || '').toLowerCase())
+      .filter((e) => !!e);
+  }
+
+  public async setFollowing(email: string, follow: boolean): Promise<void> {
+    const action = follow ? 'follow' : 'stopfollowing';
+    const verbose = 'application/json;odata=verbose';
+    await this._check(
+      await this._post(
+        `${this._webUrl}/_api/social.following/${action}`,
+        JSON.stringify({
+          actor: { __metadata: { type: 'SP.Social.SocialActorInfo' }, ActorType: 0, AccountName: KbService._accountName(email) }
+        }),
+        { Accept: verbose, 'Content-Type': verbose }
+      )
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Zugriff (eigene Berechtigungen für Seite oder Bereich)
+  // ---------------------------------------------------------------------------
+
+  private _itemUrl(path: string, isFolder: boolean): string {
+    const url = q(this.toServerUrl(path));
+    return isFolder
+      ? `${this._webUrl}/_api/web/GetFolderByServerRelativePath(decodedurl='${url}')/ListItemAllFields`
+      : `${this._webUrl}/_api/web/GetFileByServerRelativePath(decodedurl='${url}')/ListItemAllFields`;
+  }
+
+  private async _getJson<T>(url: string): Promise<T> {
+    const res = await this._check(await this._http.get(url, SPHttpClient.configurations.v1, { headers: { Accept: NOMETA } }));
+    return (await res.json()) as T;
+  }
+
+  /**
+   * Ermittelt, ob die Seite einen eingeschränkten Lesekreis hat – auf der Seite selbst
+   * oder geerbt von einem übergeordneten Bereich.
+   */
+  public async getAccess(pagePath: string): Promise<IAccessInfo> {
+    const candidates: { kind: 'page' | 'folder'; path: string }[] = [{ kind: 'page', path: pagePath }];
+    let dir = dirname(pagePath);
+    while (dir) {
+      candidates.push({ kind: 'folder', path: dir });
+      dir = dirname(dir);
+    }
+    let scope: IAccessInfo['scope'];
+    for (const c of candidates) {
+      try {
+        const item = await this._getJson<{ HasUniqueRoleAssignments?: boolean }>(
+          `${this._itemUrl(c.path, c.kind === 'folder')}?$select=HasUniqueRoleAssignments`
+        );
+        if (item.HasUniqueRoleAssignments) {
+          scope = c;
+          break;
+        }
+      } catch {
+        // Ordner ohne Listenelement oder keine Leseberechtigung: weiter nach oben
+      }
+    }
+    let canManage = false;
+    try {
+      const perm = await this._getJson<{ High: string; Low: string }>(`${this._itemUrl(pagePath, false)}/EffectiveBasePermissions`);
+      canManage = (Number(perm.Low) & 0x2000000) !== 0; // ManagePermissions
+    } catch {
+      canManage = false;
+    }
+    let entries: IAccessEntry[] | undefined;
+    if (scope && canManage) {
+      entries = await this.getAccessEntries(scope.path, scope.kind === 'folder').catch(() => undefined);
+    }
+    return { restricted: !!scope, scope, canManage, entries };
+  }
+
+  public async getAccessEntries(path: string, isFolder: boolean): Promise<IAccessEntry[]> {
+    const json = await this._getJson<{
+      value: {
+        PrincipalId: number;
+        Member: { Title: string; LoginName: string; PrincipalType: number };
+        RoleDefinitionBindings: { RoleTypeKind: number; Name: string }[];
+      }[];
+    }>(
+      `${this._itemUrl(path, isFolder)}/RoleAssignments?$expand=Member,RoleDefinitionBindings` +
+        '&$select=PrincipalId,Member/Title,Member/LoginName,Member/PrincipalType,RoleDefinitionBindings/RoleTypeKind,RoleDefinitionBindings/Name'
+    );
+    return json.value
+      .filter((a) => !(a.RoleDefinitionBindings.length === 1 && a.RoleDefinitionBindings[0].RoleTypeKind === 1)) // nur «Beschränkter Zugriff»
+      .map((a) => ({
+        principalId: a.PrincipalId,
+        key: a.Member.LoginName,
+        title: a.Member.Title,
+        isGroup: a.Member.PrincipalType !== 1,
+        role: (a.RoleDefinitionBindings.some((r) => r.RoleTypeKind >= 3) ? 'edit' : 'read') as AccessRole
+      }));
+  }
+
+  /** Personen und Gruppen suchen (SharePoint-Personenauswahl). */
+  public async searchPeople(query: string): Promise<IPeopleResult[]> {
+    const res = await this._check(
+      await this._post(
+        `${this._webUrl}/_api/SP.UI.ApplicationPages.ClientPeoplePickerWebServiceInterface.clientPeoplePickerSearchUser`,
+        JSON.stringify({
+          queryParams: {
+            QueryString: query,
+            MaximumEntitySuggestions: 8,
+            AllowEmailAddresses: false,
+            AllowMultipleEntities: false,
+            AllUrlZones: false,
+            PrincipalSource: 15,
+            PrincipalType: 15
+          }
+        })
+      )
+    );
+    const json = (await res.json()) as { value: string };
+    const list = JSON.parse(json.value) as {
+      Key: string;
+      DisplayText: string;
+      Description?: string;
+      EntityType?: string;
+      EntityData?: { Email?: string; SPGroupID?: string; PrincipalType?: string };
+    }[];
+    return list.map((e) => ({
+      key: e.Key,
+      title: e.DisplayText,
+      description: e.EntityData?.Email || e.Description || '',
+      isGroup: e.EntityType !== 'User',
+      spGroupId: e.EntityData?.SPGroupID ? Number(e.EntityData.SPGroupID) : undefined
+    }));
+  }
+
+  private async _ensurePrincipal(entry: IAccessEntry, spGroupId?: number): Promise<number> {
+    if (entry.principalId) return entry.principalId;
+    if (spGroupId) return spGroupId;
+    const res = await this._check(
+      await this._post(`${this._webUrl}/_api/web/ensureuser`, JSON.stringify({ logonName: entry.key }))
+    );
+    return ((await res.json()) as { Id: number }).Id;
+  }
+
+  private async _roleDefId(type: number): Promise<number> {
+    return (await this._getJson<{ Id: number }>(`${this._webUrl}/_api/web/RoleDefinitions/GetByType(${type})?$select=Id`)).Id;
+  }
+
+  /** Lesekreis wieder auf «alle mit Zugriff auf die Bibliothek» setzen. */
+  public async resetAccess(path: string, isFolder: boolean): Promise<void> {
+    await this._check(await this._post(`${this._itemUrl(path, isFolder)}/ResetRoleInheritance`, undefined));
+  }
+
+  /**
+   * Eingeschränkten Lesekreis setzen. Zuerst werden die bestehenden Berechtigungen kopiert,
+   * damit der aktuelle Benutzer während der Änderung Zugriff behält; danach werden alle
+   * Einträge ausser Websitebesitzern, dem aktuellen Benutzer und dem neuen Lesekreis entfernt.
+   */
+  public async setRestrictedAccess(
+    path: string,
+    isFolder: boolean,
+    entries: (IAccessEntry & { spGroupId?: number })[]
+  ): Promise<void> {
+    const item = this._itemUrl(path, isFolder);
+    await this._check(await this._post(`${item}/BreakRoleInheritance(copyRoleAssignments=true,clearSubscopes=true)`, undefined));
+
+    const [owners, me, fullId, editId, readId] = await Promise.all([
+      this._getJson<{ Id: number }>(`${this._webUrl}/_api/web/AssociatedOwnerGroup?$select=Id`).catch(() => ({ Id: 0 })),
+      this._getJson<{ Id: number }>(`${this._webUrl}/_api/web/currentuser?$select=Id`),
+      this._roleDefId(5),
+      this._roleDefId(3),
+      this._roleDefId(2)
+    ]);
+
+    const keep = new Map<number, number>(); // principalId → roleDefId
+    if (owners.Id) keep.set(owners.Id, fullId);
+    keep.set(me.Id, editId);
+    for (const e of entries) {
+      const id = await this._ensurePrincipal(e, e.spGroupId);
+      if (!keep.has(id)) keep.set(id, e.role === 'edit' ? editId : readId);
+    }
+
+    // Bestehende Zuweisungen lesen und alles entfernen, was nicht bleiben soll
+    const current = await this._getJson<{ value: { PrincipalId: number }[] }>(`${item}/RoleAssignments?$select=PrincipalId`);
+    for (const a of current.value) {
+      if (!keep.has(a.PrincipalId)) {
+        await this._check(await this._post(`${item}/RoleAssignments/GetByPrincipalId(${a.PrincipalId})/DeleteObject()`, undefined));
+      }
+    }
+    // Gewünschte Rollen setzen. Besitzer und den aktuellen Benutzer nie entfernen,
+    // damit niemand sich selbst aussperrt; Einträge des Lesekreises werden ersetzt.
+    const protectedIds = new Set<number>([owners.Id, me.Id]);
+    for (const [principalId, roleId] of Array.from(keep.entries())) {
+      const existing = current.value.some((a) => a.PrincipalId === principalId);
+      if (existing && protectedIds.has(principalId)) continue;
+      if (existing) {
+        await this._check(await this._post(`${item}/RoleAssignments/GetByPrincipalId(${principalId})/DeleteObject()`, undefined));
+      }
+      await this._check(
+        await this._post(`${item}/RoleAssignments/AddRoleAssignment(principalid=${principalId},roledefid=${roleId})`, undefined)
+      );
+    }
   }
 }
 

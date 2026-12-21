@@ -1,7 +1,10 @@
 import * as React from 'react';
 import * as strings from 'KnowledgeBaseWebPartStrings';
-import { Spinner, MessageBar, MessageBarType } from '@fluentui/react';
+import { Spinner, SpinnerSize, MessageBar, MessageBarType } from '@fluentui/react';
 import { VersionPanel } from './VersionPanel';
+import { AccessPanel } from './AccessPanel';
+import type { IAccessInfo } from '../../../shared/types';
+import { dirname } from '../../../shared/paths';
 import styles from './KnowledgeBase.module.scss';
 import type { IKbPage, IKbNode } from '../../../shared/types';
 import { renderMarkdown, countWords } from '../../../shared/markdown';
@@ -26,6 +29,13 @@ const PropIcon: React.FC<{ d: string }> = ({ d }) => (
   </svg>
 );
 
+/** Beschreibt, wo der eingeschränkte Lesekreis gesetzt ist. */
+function describeScope(access: IAccessInfo, pageDir: string, folderTitle: (path: string) => string): string {
+  if (!access.scope || access.scope.kind === 'page') return strings.AccessScopePage;
+  const title = folderTitle(access.scope.path);
+  return access.scope.path === pageDir ? fmt(strings.AccessScopeFolder, title) : fmt(strings.AccessInherited, title);
+}
+
 /** Prüffrist: überfällig, bald fällig (30 Tage) oder in Ordnung. */
 function reviewState(value?: string): 'overdue' | 'soon' | 'ok' | undefined {
   if (!value || !/^\d{4}-\d{2}-\d{2}/.test(value)) return undefined;
@@ -43,6 +53,22 @@ export const ArticleView: React.FC<IArticleViewProps> = ({ service, path, node, 
   const [showVersions, setShowVersions] = React.useState(false);
   const [reloadToken, setReloadToken] = React.useState(0);
   const [restored, setRestored] = React.useState<string | undefined>();
+  const [access, setAccess] = React.useState<IAccessInfo | undefined>();
+  const [showAccess, setShowAccess] = React.useState(false);
+  const [accessToken, setAccessToken] = React.useState(0);
+
+  // Lesekreis der Seite ermitteln (eigene Berechtigungen auf Seite oder Bereich)
+  React.useEffect(() => {
+    let cancelled = false;
+    setAccess(undefined);
+    service.getAccess(path).then(
+      (a) => !cancelled && setAccess(a),
+      () => !cancelled && setAccess({ restricted: false, canManage: false })
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [service, path, accessToken]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -195,6 +221,19 @@ export const ArticleView: React.FC<IArticleViewProps> = ({ service, path, node, 
           </button>
           <a href={folderUrl} target="_blank" rel="noopener noreferrer">{strings.OpenInLibrary}</a>
         </footer>
+        {showAccess && access && (
+          <AccessPanel
+            service={service}
+            pagePath={path}
+            folderTitle={index.folders.get(dirname(path))?.title}
+            access={access}
+            onDismiss={() => setShowAccess(false)}
+            onChanged={() => {
+              setAccessToken((t) => t + 1);
+              onChanged();
+            }}
+          />
+        )}
         {showVersions && (
           <VersionPanel
             service={service}
@@ -232,6 +271,48 @@ export const ArticleView: React.FC<IArticleViewProps> = ({ service, path, node, 
             </nav>
           </section>
         )}
+        <section className={styles.asideCard} aria-labelledby="kb-access-title">
+          <h2 id="kb-access-title" className={styles.asideTitle}>{strings.AccessTitle}</h2>
+          {!access ? (
+            <Spinner size={SpinnerSize.small} />
+          ) : (
+            <>
+              <div className={styles.accessState}>
+                <PropIcon d={access.restricted ? 'M4 7V5a4 4 0 0 1 8 0v2M3 7h10v7H3ZM8 10v1.5' : 'M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM1.5 8h13M8 1.5c-2 2.2-2 10.8 0 13M8 1.5c2 2.2 2 10.8 0 13'} />
+                <div>
+                  <div className={styles.accessStateTitle}>{access.restricted ? strings.AccessRestricted : strings.AccessPublic}</div>
+                  <div className={styles.propSub}>
+                    {access.restricted
+                      ? describeScope(access, dirname(path), (p) => index.folders.get(p)?.title ?? p)
+                      : strings.AccessPublicHint}
+                  </div>
+                  {access.restricted && access.entries && access.entries.length > 0 && (
+                    <div className={styles.propSub}>
+                      {access.entries.slice(0, 3).map((e) => e.title).join(', ')}
+                      {access.entries.length > 3 ? ` +${access.entries.length - 3}` : ''}
+                    </div>
+                  )}
+                </div>
+              </div>
+              {node?.label && (
+                <div className={styles.labelRow}>
+                  <span className={styles.metaSmall}>{strings.SensitivityLabel}</span>
+                  <span className={styles.labelBadge} title={strings.SensitivityLabelHint}>
+                    <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+                      <path d="M8 1.5 13.5 4v4c0 3.2-2.4 5.6-5.5 6.5C4.9 13.6 2.5 11.2 2.5 8V4Z" />
+                    </svg>
+                    {node.label}
+                  </span>
+                </div>
+              )}
+              {access.canManage && (
+                <button type="button" className={`${styles.secondaryButton} ${styles.accessButton}`} onClick={() => setShowAccess(true)}>
+                  {strings.AccessManage}
+                </button>
+              )}
+            </>
+          )}
+        </section>
         <section className={styles.asideCard} aria-labelledby="kb-props-title">
           <h2 id="kb-props-title" className={styles.asideTitle}>{strings.Properties}</h2>
           <dl className={styles.props}>

@@ -669,6 +669,177 @@ $mono: 'Cascadia Code', Consolas, 'Courier New', monospace;
   color: var(--kb-warning);
 }
 
+// Zugriff und Vertraulichkeit
+.accessState {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 8px;
+  padding: 2px 4px 8px;
+
+  .propIcon {
+    grid-row: auto;
+  }
+}
+
+.accessStateTitle {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.labelRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 4px;
+  border-top: 1px solid var(--kb-line);
+}
+
+.labelBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--kb-important-bg);
+  color: var(--kb-important);
+}
+
+.accessButton {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.accessPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 8px;
+}
+
+.accessFieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  legend {
+    padding: 0;
+  }
+}
+
+.radioRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.choiceCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--kb-line-strong);
+  border-radius: 8px;
+  cursor: pointer;
+
+  input {
+    margin-top: 3px;
+  }
+
+  b {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .metaSmall {
+    display: block;
+  }
+}
+
+.choiceCardActive {
+  border-color: $primary;
+  background: var(--kb-selected);
+}
+
+.peopleResults {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+}
+
+.personRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: $text;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--kb-soft);
+  }
+}
+
+.avatar {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--kb-note-bg);
+  color: var(--kb-note);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.accessList {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.accessEntry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--kb-line);
+  border-radius: 6px;
+
+  select {
+    width: auto;
+  }
+}
+
+.accessName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 // Artikel
 .articleLayout {
   display: flex;
