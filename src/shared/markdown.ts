@@ -87,13 +87,22 @@ const CALLOUTS: Record<string, string> = {
   CAUTION: 'Vorsicht'
 };
 
+/**
+ * Serverrelative Pfade mit Leerzeichen, z. B. «/sites/kb/Freigegebene Dokumente/bild.png»,
+ * sind in Markdown eigentlich ungültig. Damit solche Links trotzdem funktionieren,
+ * werden die Leerzeichen kodiert (nur für Ziele, die mit / beginnen und keinen Titel haben).
+ */
+function encodeSpacesInPaths(md: string): string {
+  return md.replace(/\]\((\/[^()"\n]*? [^()"\n]*?)\)/g, (_m, url: string) => `](${url.trim().replace(/ /g, '%20')})`);
+}
+
 /** [[Ziel]] und [[Ziel|Text]] → Markdown-Link mit Platzhalter-Fragment, ausserhalb von Code. */
 function preprocessWikiLinks(md: string): string {
   const parts = md.split(/(```[\s\S]*?```|`[^`\n]*`)/g);
   return parts
     .map((part, i) => {
       if (i % 2 === 1) return part;
-      return part.replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g, (_m, target: string, label?: string) => {
+      return encodeSpacesInPaths(part).replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g, (_m, target: string, label?: string) => {
         const t = target.trim();
         return `[${(label ?? t).trim()}](#kbwiki=${encodeURIComponent(t)})`;
       });

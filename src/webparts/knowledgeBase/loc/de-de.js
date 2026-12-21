@@ -144,6 +144,10 @@ define([], function() {
     "NewSubfolderPlaceholder": "Name des Unterbereichs",
     "NewSubfolderAdd": "Anlegen",
     "NewFolderBadge": "neu",
+    "BackToStart": "Zur Startseite",
+    "ReviewOverdue": "überfällig",
+    "ReviewSoon": "bald fällig",
+    "LastChanged": "Zuletzt geändert",
     "NoEditPermission": "Du hast keine Berechtigung, Seiten zu bearbeiten."
   };
 });

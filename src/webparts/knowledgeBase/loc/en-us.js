@@ -144,6 +144,10 @@ define([], function() {
     "NewSubfolderPlaceholder": "Subsection name",
     "NewSubfolderAdd": "Add",
     "NewFolderBadge": "new",
+    "BackToStart": "Back to start page",
+    "ReviewOverdue": "overdue",
+    "ReviewSoon": "due soon",
+    "LastChanged": "Last changed",
     "NoEditPermission": "You don't have permission to edit pages."
   };
 });

@@ -20,6 +20,22 @@ export interface IArticleViewProps {
   onChanged: () => void;
 }
 
+const PropIcon: React.FC<{ d: string }> = ({ d }) => (
+  <svg className={styles.propIcon} width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} />
+  </svg>
+);
+
+/** Prüffrist: überfällig, bald fällig (30 Tage) oder in Ordnung. */
+function reviewState(value?: string): 'overdue' | 'soon' | 'ok' | undefined {
+  if (!value || !/^\d{4}-\d{2}-\d{2}/.test(value)) return undefined;
+  const due = new Date(`${value.slice(0, 10)}T23:59:59`);
+  const days = (due.getTime() - Date.now()) / 86400000;
+  if (days < 0) return 'overdue';
+  if (days <= 30) return 'soon';
+  return 'ok';
+}
+
 export const ArticleView: React.FC<IArticleViewProps> = ({ service, path, node, index, subpages, canEdit, onChanged }) => {
   const [page, setPage] = React.useState<IKbPage | undefined>();
   const [error, setError] = React.useState<string | undefined>();
@@ -83,7 +99,27 @@ export const ArticleView: React.FC<IArticleViewProps> = ({ service, path, node, 
     }
   };
 
+  // Aktiven Abschnitt im Inhaltsverzeichnis markieren (Scroll-Spy)
+  const [activeId, setActiveId] = React.useState<string | undefined>();
+  React.useEffect(() => {
+    if (!rendered || typeof IntersectionObserver === 'undefined') return;
+    const ids = rendered.headings.filter((h) => h.level <= 3).map((h) => h.id);
+    const els = ids.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
+    if (els.length === 0) return;
+    setActiveId(els[0].id);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) setActiveId(visible[0].target.id);
+      },
+      { rootMargin: '0px 0px -70% 0px' }
+    );
+    els.forEach((e) => observer.observe(e));
+    return () => observer.disconnect();
+  }, [rendered, showSource]);
+
   const scrollTo = (id: string): void => {
+    setActiveId(id);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -95,6 +131,7 @@ export const ArticleView: React.FC<IArticleViewProps> = ({ service, path, node, 
   }
 
   const fm = page.frontmatter;
+  const review = reviewState(fm.reviewBy ? String(fm.reviewBy) : undefined);
   const title = fm.title ?? node?.title ?? path;
   const tags = fm.tags ?? [];
   const minutes = Math.max(1, Math.round(countWords(page.body) / 200));
@@ -175,32 +212,70 @@ export const ArticleView: React.FC<IArticleViewProps> = ({ service, path, node, 
       </article>
       <aside className={styles.aside}>
         {headings.length > 0 && (
-          <>
-            <p className={styles.asideTitle}>{strings.OnThisPage}</p>
-            <nav className={styles.toc} aria-label={strings.OnThisPage}>
-              {headings.map((h) => (
-                <button
-                  key={h.id}
-                  type="button"
-                  className={`${styles.linkButton} ${h.level === 3 ? styles.tocSub : ''}`}
-                  onClick={() => scrollTo(h.id)}
-                >
-                  {h.text}
-                </button>
-              ))}
+          <section className={styles.asideCard} aria-labelledby="kb-toc-title">
+            <h2 id="kb-toc-title" className={styles.asideTitle}>{strings.OnThisPage}</h2>
+            <nav aria-labelledby="kb-toc-title">
+              <ul className={styles.toc}>
+                {headings.map((h) => (
+                  <li key={h.id}>
+                    <button
+                      type="button"
+                      className={`${styles.tocItem} ${h.level === 3 ? styles.tocSub : ''} ${activeId === h.id ? styles.tocActive : ''}`}
+                      aria-current={activeId === h.id ? 'location' : undefined}
+                      onClick={() => scrollTo(h.id)}
+                    >
+                      {h.text}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </nav>
-          </>
+          </section>
         )}
-        {(fm.owner || tags.length > 0 || fm.reviewBy) && (
-          <>
-            <p className={styles.asideTitle}>{strings.Properties}</p>
-            <dl className={styles.props}>
-              {fm.owner && (<><dt>{strings.Owner}</dt><dd>{fm.owner}</dd></>)}
-              {tags.length > 0 && (<><dt>{strings.Tags}</dt><dd>{tags.join(', ')}</dd></>)}
-              {fm.reviewBy && (<><dt>{strings.ReviewBy}</dt><dd>{formatDate(String(fm.reviewBy))}</dd></>)}
-            </dl>
-          </>
-        )}
+        <section className={styles.asideCard} aria-labelledby="kb-props-title">
+          <h2 id="kb-props-title" className={styles.asideTitle}>{strings.Properties}</h2>
+          <dl className={styles.props}>
+            {fm.owner && (
+              <div className={styles.prop}>
+                <PropIcon d="M8 8.2a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2.5 14c.4-2.8 2.7-4.3 5.5-4.3s5.1 1.5 5.5 4.3" />
+                <dt>{strings.Owner}</dt>
+                <dd>{fm.owner}</dd>
+              </div>
+            )}
+            {tags.length > 0 && (
+              <div className={styles.prop}>
+                <PropIcon d="M2 2.5h5.3l6.2 6.2-4.8 4.8L2.5 7.3ZM5 5.2v.1" />
+                <dt>{strings.Tags}</dt>
+                <dd className={styles.tagList}>
+                  {tags.map((t) => (
+                    <a key={t} className={styles.tagBadge} href={routeHash({ kind: 'search', query: t })}>{t}</a>
+                  ))}
+                </dd>
+              </div>
+            )}
+            {fm.reviewBy && (
+              <div className={styles.prop}>
+                <PropIcon d="M2.5 3.5h11v10h-11ZM2.5 6.5h11M5.5 2v3M10.5 2v3" />
+                <dt>{strings.ReviewBy}</dt>
+                <dd>
+                  {formatDate(String(fm.reviewBy))}{' '}
+                  {review === 'overdue' && <span className={`${styles.statusBadge} ${styles.statusDanger}`}>{strings.ReviewOverdue}</span>}
+                  {review === 'soon' && <span className={`${styles.statusBadge} ${styles.statusWarning}`}>{strings.ReviewSoon}</span>}
+                </dd>
+              </div>
+            )}
+            {node?.modified && (
+              <div className={styles.prop}>
+                <PropIcon d="M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM8 4.5V8l2.5 1.5" />
+                <dt>{strings.LastChanged}</dt>
+                <dd>
+                  {formatDate(node.modified)}
+                  {node.editor && <span className={styles.propSub}>{node.editor}</span>}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </section>
       </aside>
     </div>
   );

@@ -143,6 +143,10 @@ declare interface IKnowledgeBaseWebPartStrings {
   NewSubfolderPlaceholder: string;
   NewSubfolderAdd: string;
   NewFolderBadge: string;
+  BackToStart: string;
+  ReviewOverdue: string;
+  ReviewSoon: string;
+  LastChanged: string;
   NoEditPermission: string;
 }
 

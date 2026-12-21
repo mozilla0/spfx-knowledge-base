@@ -16,6 +16,18 @@ const ImportWizard = React.lazy(() =>
   import(/* webpackChunkName: 'kb-confluence-import' */ './ImportWizard').then((m) => ({ default: m.ImportWizard }))
 );
 
+const HomeIcon: React.FC = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+    <path d="M2 7.2 8 2.2l6 5V14H9.8v-4H6.2v4H2Z" />
+  </svg>
+);
+
+const CrumbSep: React.FC = () => (
+  <svg className={styles.crumbSep} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+    <path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 function useRoute(): Route {
   const [route, setRoute] = React.useState<Route>(() => parseRoute(window.location.hash));
   React.useEffect(() => {
@@ -104,6 +116,19 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
   const refresh = (): void => setReload(reload + 1);
   const newParent = currentPath ? folderOfPage(currentPath) : '';
 
+  const homePath = firstPage(tree);
+  const atHome = route.kind === 'home' || (route.kind === 'page' && currentPath === homePath);
+  const extraCrumb =
+    route.kind === 'edit'
+      ? `${strings.Edit}: ${node?.title ?? ''}`
+      : route.kind === 'new'
+        ? strings.NewPage
+        : route.kind === 'search'
+          ? strings.Search
+          : route.kind === 'import'
+            ? strings.ConfluenceImport
+            : undefined;
+
   const submitSearch = (e: React.FormEvent): void => {
     e.preventDefault();
     if (query.trim()) navigate({ kind: 'search', query: query.trim() });
@@ -150,20 +175,38 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
     <section className={rootClass}>
       <div className={styles.commandBar}>
         <nav aria-label={strings.Breadcrumb} className={styles.breadcrumb}>
-          <a href={routeHash({ kind: 'home' })}>{title || strings.Home}</a>
-          {currentPath && route.kind === 'page' &&
-            crumbs(index, currentPath).map((c, i) => (
-              <React.Fragment key={i}>
-                <span aria-hidden="true">›</span>
-                {c.path ? <a href={routeHash({ kind: 'page', path: c.path })}>{c.title}</a> : <span>{c.title}</span>}
-              </React.Fragment>
-            ))}
-          {node && route.kind === 'page' && (
-            <>
-              <span aria-hidden="true">›</span>
-              <span className={styles.crumbCurrent}>{node.title}</span>
-            </>
-          )}
+          <ol>
+            <li>
+              <a
+                href={routeHash({ kind: 'home' })}
+                className={`${styles.crumbHome} ${atHome ? styles.crumbHomeActive : ''}`}
+                aria-current={atHome ? 'page' : undefined}
+                title={strings.BackToStart}
+              >
+                <HomeIcon />
+                <span>{title || strings.Home}</span>
+              </a>
+            </li>
+            {currentPath && !atHome && (route.kind === 'page' || route.kind === 'edit') &&
+              crumbs(index, currentPath).map((c, i) => (
+                <li key={i}>
+                  <CrumbSep />
+                  {c.path ? <a href={routeHash({ kind: 'page', path: c.path })}>{c.title}</a> : <span>{c.title}</span>}
+                </li>
+              ))}
+            {node && !atHome && route.kind === 'page' && (
+              <li>
+                <CrumbSep />
+                <span className={styles.crumbCurrent} aria-current="page">{node.title}</span>
+              </li>
+            )}
+            {extraCrumb && (
+              <li>
+                <CrumbSep />
+                <span className={styles.crumbCurrent} aria-current="page">{extraCrumb}</span>
+              </li>
+            )}
+          </ol>
         </nav>
         <form
           className={`${styles.quickSearch} ${searchOpen ? styles.quickSearchOpen : ''}`}
@@ -219,7 +262,7 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
         )}
       </div>
       <div className={styles.body}>
-        {showSide && <TreeNav root={tree} currentPath={currentPath} pageCount={index.pages.length} libraryTitle={libraryTitle} />}
+        {showSide && <TreeNav root={tree} currentPath={currentPath} homePath={homePath} homeTitle={title || strings.Home} pageCount={index.pages.length} libraryTitle={libraryTitle} />}
         <main className={styles.main}>{main}</main>
       </div>
     </section>
