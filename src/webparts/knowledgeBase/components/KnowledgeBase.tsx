@@ -36,7 +36,8 @@ function firstPage(root: IKbNode): string | undefined {
 }
 
 export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactElement {
-  const { service, initError, title, libraryTitle, showTree, onConfigure } = props;
+  const { service, initError, title, libraryTitle, showTree, onConfigure, isDarkTheme } = props;
+  const rootClass = `${styles.knowledgeBase} ${isDarkTheme ? styles.dark : ''}`;
   const route = useRoute();
   const [tree, setTree] = React.useState<IKbNode | undefined>();
   const [error, setError] = React.useState<string | undefined>(initError);
@@ -69,7 +70,7 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
 
   if (!service) {
     return (
-      <section className={styles.knowledgeBase}>
+      <section className={rootClass}>
         <div className={styles.placeholder}>
           <p>{initError ? `${strings.ErrorPrefix}${initError}` : strings.NotConfigured}</p>
           <PrimaryButton text={strings.Configure} onClick={onConfigure} />
@@ -80,7 +81,7 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
 
   if (error) {
     return (
-      <section className={styles.knowledgeBase}>
+      <section className={rootClass}>
         <MessageBar messageBarType={MessageBarType.error} actions={<DefaultButton text={strings.Retry} onClick={() => setReload(reload + 1)} />}>
           {strings.ErrorPrefix}{error}
         </MessageBar>
@@ -90,7 +91,7 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
 
   if (!tree || !index) {
     return (
-      <section className={styles.knowledgeBase}>
+      <section className={rootClass}>
         <Spinner label={strings.Loading} className={styles.spinner} />
       </section>
     );
@@ -146,7 +147,7 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
   const showSide = showTree && !isEditing && route.kind !== 'import';
 
   return (
-    <section className={styles.knowledgeBase}>
+    <section className={rootClass}>
       <div className={styles.commandBar}>
         <nav aria-label={strings.Breadcrumb} className={styles.breadcrumb}>
           <a href={routeHash({ kind: 'home' })}>{title || strings.Home}</a>

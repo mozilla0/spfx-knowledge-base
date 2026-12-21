@@ -18,7 +18,8 @@ export const calloutLabels: Record<string, string> = {
   TIP: strings.CalloutTip,
   IMPORTANT: strings.CalloutImportant,
   WARNING: strings.CalloutWarning,
-  CAUTION: strings.CalloutCaution
+  CAUTION: strings.CalloutCaution,
+  COPY: strings.Copy
 };
 
 export type Route =

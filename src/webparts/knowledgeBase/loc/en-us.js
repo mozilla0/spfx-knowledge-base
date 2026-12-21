@@ -137,6 +137,8 @@ define([], function() {
     "UploadingCount": "Uploading {0} file(s) …",
     "UploadFailed": "Upload failed: {0}",
     "UploadTooLarge": "{0} is larger than 25 MB and was not uploaded.",
+    "Copy": "Copy",
+    "Copied": "Copied ✓",
     "NoEditPermission": "You don't have permission to edit pages."
   };
 });

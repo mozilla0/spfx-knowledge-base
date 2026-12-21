@@ -41,12 +41,27 @@ const marked = new Marked({
       const language = (lang ?? '').trim().split(/\s+/)[0].toLowerCase();
       if (language && hljs.getLanguage(language)) {
         const out = hljs.highlight(text, { language }).value;
-        return `<pre class="kb-code"><code class="hljs language-${escapeHtml(language)}">${out}</code></pre>`;
+        return `<pre class="kb-code" data-lang="${escapeHtml(language)}"><code class="hljs language-${escapeHtml(language)}">${out}</code></pre>`;
       }
-      return `<pre class="kb-code"><code>${escapeHtml(text)}</code></pre>`;
+      return `<pre class="kb-code" data-lang="${escapeHtml(language)}"><code>${escapeHtml(text)}</code></pre>`;
     }
   }
 });
+
+const LANG_LABELS: Record<string, string> = {
+  powershell: 'PowerShell', ps1: 'PowerShell', pwsh: 'PowerShell', bash: 'Bash', sh: 'Shell', shell: 'Shell',
+  json: 'JSON', yaml: 'YAML', yml: 'YAML', typescript: 'TypeScript', ts: 'TypeScript', javascript: 'JavaScript',
+  js: 'JavaScript', xml: 'XML', html: 'HTML', sql: 'SQL', csharp: 'C#', cs: 'C#', text: 'Text'
+};
+
+/** Kleine Strich-Symbole für die Hinweisboxen (SVG-Pfade, 16×16). */
+const CALLOUT_ICONS: Record<string, string> = {
+  NOTE: 'M8 1.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13ZM8 7v4.5M8 4.6v.4',
+  TIP: 'M5.5 12h5M6.2 14.2h3.6M8 1.8a4.4 4.4 0 0 0-2.6 8c.4.3.6.8.6 1.2h4c0-.4.2-.9.6-1.2a4.4 4.4 0 0 0-2.6-8Z',
+  IMPORTANT: 'M2 2.5h12v8.5H8.5L5 14v-3H2ZM8 4.8v3M8 9.4v.4',
+  WARNING: 'M8 1.8 15 14H1ZM8 6v4M8 11.8v.4',
+  CAUTION: 'M5.3 1.5h5.4l3.8 3.8v5.4l-3.8 3.8H5.3l-3.8-3.8V5.3ZM8 4.8v4M8 10.8v.4'
+};
 
 export interface IRenderContext {
   /** Pfad der angezeigten Seite, relativ zur Bibliothek. */
@@ -177,10 +192,40 @@ export function renderMarkdown(md: string, ctx: IRenderContext, labels: Record<s
     box.setAttribute('role', 'note');
     const title = doc.createElement('div');
     title.className = 'kb-callout-title';
-    title.textContent = labels[type] ?? CALLOUTS[type];
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const icon = doc.createElementNS(svgNs, 'svg');
+    icon.setAttribute('viewBox', '0 0 16 16');
+    icon.setAttribute('width', '16');
+    icon.setAttribute('height', '16');
+    icon.setAttribute('aria-hidden', 'true');
+    const path = doc.createElementNS(svgNs, 'path');
+    path.setAttribute('d', CALLOUT_ICONS[type]);
+    icon.appendChild(path);
+    title.appendChild(icon);
+    title.appendChild(doc.createTextNode(labels[type] ?? CALLOUTS[type]));
     box.appendChild(title);
     while (bq.firstChild) box.appendChild(bq.firstChild);
     bq.replaceWith(box);
+  });
+
+  // Codeblöcke: Kopfzeile mit Sprache und Kopier-Knopf
+  root.querySelectorAll('pre.kb-code').forEach((pre) => {
+    const wrap = doc.createElement('div');
+    wrap.className = 'kb-codeblock';
+    const head = doc.createElement('div');
+    head.className = 'kb-codehead';
+    const lang = (pre.getAttribute('data-lang') ?? '').toLowerCase();
+    const label = doc.createElement('span');
+    label.textContent = LANG_LABELS[lang] ?? (lang ? lang.toUpperCase() : 'Code');
+    const copy = doc.createElement('button');
+    copy.setAttribute('type', 'button');
+    copy.className = 'kb-copy';
+    copy.textContent = labels.COPY ?? 'Kopieren';
+    head.appendChild(label);
+    head.appendChild(copy);
+    pre.replaceWith(wrap);
+    wrap.appendChild(head);
+    wrap.appendChild(pre);
   });
 
   // Tabellen scrollbar machen

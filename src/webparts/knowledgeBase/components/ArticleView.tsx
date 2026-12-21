@@ -63,6 +63,18 @@ export const ArticleView: React.FC<IArticleViewProps> = ({ service, path, node, 
 
   // Sprungmarken innerhalb der Seite ohne den Hash-Router zu stören
   const onContentClick = (e: React.MouseEvent<HTMLDivElement>): void => {
+    const copy = (e.target as HTMLElement).closest('button.kb-copy') as HTMLButtonElement | null;
+    if (copy) {
+      const code = copy.closest('.kb-codeblock')?.querySelector('code')?.textContent ?? '';
+      navigator.clipboard?.writeText(code).then(
+        () => {
+          copy.textContent = strings.Copied;
+          window.setTimeout(() => (copy.textContent = strings.Copy), 1500);
+        },
+        () => undefined
+      );
+      return;
+    }
     const a = (e.target as HTMLElement).closest('a');
     const anchor = a?.getAttribute('data-anchor');
     if (anchor) {

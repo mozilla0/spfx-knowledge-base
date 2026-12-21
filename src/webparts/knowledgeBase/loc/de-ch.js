@@ -137,6 +137,8 @@ define([], function() {
     "UploadingCount": "{0} Datei(en) werden hochgeladen …",
     "UploadFailed": "Hochladen fehlgeschlagen: {0}",
     "UploadTooLarge": "{0} ist grösser als 25 MB und wurde nicht hochgeladen.",
+    "Copy": "Kopieren",
+    "Copied": "Kopiert ✓",
     "NoEditPermission": "Du hast keine Berechtigung, Seiten zu bearbeiten."
   };
 });

@@ -136,6 +136,8 @@ declare interface IKnowledgeBaseWebPartStrings {
   UploadingCount: string;
   UploadFailed: string;
   UploadTooLarge: string;
+  Copy: string;
+  Copied: string;
   NoEditPermission: string;
 }
 
