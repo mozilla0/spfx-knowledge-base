@@ -1,4 +1,4 @@
-# Markdown-Wissensdatenbank für SharePoint (SPFx)
+# Wissenswerk – Markdown-Wissensdatenbank für SharePoint (SPFx)
 
 Ein SPFx-Webpart, das verschachtelte Markdown-Dateien aus einer normalen SharePoint-Dokumentbibliothek als Wissensdatenbank anzeigt – mit Seitenbaum, Editor, Suche und Confluence-Import.
 
@@ -156,7 +156,7 @@ Connect-PnPOnline -Url https://<tenant>.sharepoint.com/sites/appcatalog -Interac
 Add-PnPApp -Path ./sharepoint/solution/spfx-knowledge-base.sppkg -Scope Tenant -Publish -Overwrite
 ```
 
-Danach auf einer Seite das Webpart *Markdown-Wissensdatenbank* einfügen und im Eigenschaftenbereich die Bibliothek wählen. Für eine Vollbild-Ansicht eignet sich eine Single-Part-App-Seite. Es sind keine API-Berechtigungen zu genehmigen.
+Danach auf einer Seite das Webpart *Wissenswerk* einfügen und im Eigenschaftenbereich die Bibliothek wählen. Für eine Vollbild-Ansicht eignet sich eine Single-Part-App-Seite. Es sind keine API-Berechtigungen zu genehmigen.
 
 Bearbeiten, Neue Seite und Import erscheinen nur für Benutzer, die in der Bibliothek Elemente hinzufügen und bearbeiten dürfen.
 

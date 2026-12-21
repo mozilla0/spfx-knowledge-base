@@ -16,7 +16,7 @@
   "preconfiguredEntries": [{
     "groupId": "5c03119e-3074-46fd-976b-c60198311f70", // Advanced
     "group": { "default": "Advanced", "de-de": "Erweitert" },
-    "title": { "default": "Markdown Knowledge Base", "de-de": "Markdown-Wissensdatenbank" },
+    "title": { "default": "Wissenswerk", "de-de": "Wissenswerk" },
     "description": {
       "default": "Shows nested Markdown files from a document library as a knowledge base, with editor, search and Confluence import.",
       "de-de": "Zeigt verschachtelte Markdown-Dateien aus einer Dokumentbibliothek als Wissensdatenbank – mit Editor, Suche und Confluence-Import."
