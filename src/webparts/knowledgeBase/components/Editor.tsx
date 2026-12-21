@@ -14,7 +14,7 @@ import {
   uploadPlaceholder,
   uploadTargetPath
 } from '../../../shared/uploads';
-import { ConflictError, ExistsError, type KbService } from '../services/KbService';
+import { isConflictError, isExistsError, type KbService } from '../services/KbService';
 import { calloutLabels, fmt, resolveWiki, type IKbIndex } from './util';
 
 export interface IEditorProps {
@@ -154,9 +154,15 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
     if (errors.length) setError(errors.join(' '));
     if (jobs.length === 0) return;
 
-    const inserted = jobs.map((j) => j.placeholder).join('\n');
-    const prefix = start > 0 && body[start - 1] !== '\n' ? '\n' : '';
-    setBody((prev) => prev.slice(0, start) + prefix + inserted + '\n' + prev.slice(end));
+    // Als eigener Absatz: Leerzeile davor und danach, damit Bilder nicht neben Text stehen
+    const inserted = jobs.map((j) => j.placeholder).join('\n\n');
+    setBody((prev) => {
+      const before = prev.slice(0, start);
+      const after = prev.slice(end);
+      const lead = before === '' || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
+      const trail = after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : after === '' ? '\n' : '\n\n';
+      return before + lead + inserted + trail + after;
+    });
     setUploading((n) => n + jobs.length);
 
     for (const job of jobs) {
@@ -171,7 +177,7 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
             setBody((prev) => prev.replace(job.placeholder, markdownForUpload(name, url, job.image)));
           },
           (e: Error) => {
-            setBody((prev) => prev.replace(job.placeholder + '\n', '').replace(job.placeholder, ''));
+            setBody((prev) => prev.replace(job.placeholder, ''));
             setError(fmt(strings.UploadFailed, `${name}: ${e.message}`));
           }
         )
@@ -229,8 +235,8 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
       await service.savePage(target, fm, body, page?.etag, note.trim());
       onSaved(target);
     } catch (e) {
-      if (e instanceof ConflictError) setError(strings.ConflictError);
-      else if (e instanceof ExistsError) setError(strings.ExistsError);
+      if (isConflictError(e)) setError(strings.ConflictError);
+      else if (isExistsError(e)) setError(strings.ExistsError);
       else setError((e as Error).message);
       setSaving(false);
     }

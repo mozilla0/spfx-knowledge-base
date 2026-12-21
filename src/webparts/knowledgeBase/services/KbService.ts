@@ -4,7 +4,18 @@ import { parseFrontmatter, serializeFrontmatter } from '../../../shared/frontmat
 import { basename, dirname, humanize, isIndexFile, joinPath } from '../../../shared/paths';
 import DOMPurify from 'dompurify';
 
-export class ConflictError extends Error {}
+/**
+ * Eigene Fehlertypen. SPFx kompiliert nach ES5, dort funktioniert instanceof bei
+ * abgeleiteten Error-Klassen nur mit explizit gesetztem Prototyp – deshalb setPrototypeOf
+ * und zusätzlich ein eindeutiger name.
+ */
+export class ConflictError extends Error {
+  public constructor(message: string) {
+    super(message);
+    this.name = 'ConflictError';
+    Object.setPrototypeOf(this, ConflictError.prototype);
+  }
+}
 
 export interface IKbVersion {
   /** SharePoint-Versions-ID (512 × Hauptversion + Nebenversion). */
@@ -18,7 +29,21 @@ export interface IKbVersion {
 
 /** Interner Name der Spalte für Änderungsnotizen. */
 export const NOTE_FIELD = 'KbChangeNote';
-export class ExistsError extends Error {}
+export class ExistsError extends Error {
+  public constructor(message: string) {
+    super(message);
+    this.name = 'ExistsError';
+    Object.setPrototypeOf(this, ExistsError.prototype);
+  }
+}
+
+export function isConflictError(e: unknown): boolean {
+  return e instanceof ConflictError || (e as Error)?.name === 'ConflictError';
+}
+
+export function isExistsError(e: unknown): boolean {
+  return e instanceof ExistsError || (e as Error)?.name === 'ExistsError';
+}
 
 interface IListRow {
   FileRef: string;
@@ -209,15 +234,17 @@ export class KbService {
 
   public async readPage(path: string): Promise<IKbPage> {
     const url = this.toServerUrl(path);
-    const res = await this._check(
-      await this._http.get(
-        `${this._webUrl}/_api/web/GetFileByServerRelativePath(decodedurl='${q(url)}')/$value`,
-        SPHttpClient.configurations.v1,
-        { headers: { Accept: 'text/plain' } }
-      )
-    );
-    const etag = res.headers.get('ETag') ?? '';
-    const text = await res.text();
+    const file = `${this._webUrl}/_api/web/GetFileByServerRelativePath(decodedurl='${q(url)}')`;
+    // Inhalt und ETag getrennt laden: /$value liefert den ETag-Header nicht zuverlässig.
+    const [contentRes, propsRes] = await Promise.all([
+      this._http.get(`${file}/$value`, SPHttpClient.configurations.v1, { headers: { Accept: 'text/plain' } }),
+      this._http.get(`${file}?$select=ETag`, SPHttpClient.configurations.v1, { headers: { Accept: NOMETA } })
+    ]);
+    await this._check(contentRes);
+    await this._check(propsRes);
+    const text = await contentRes.text();
+    const etag = ((await propsRes.json()) as { ETag?: string }).ETag ?? contentRes.headers.get('ETag') ?? '';
+    if (!etag) throw new Error('ETag der Seite konnte nicht gelesen werden.');
     const { data, body } = parseFrontmatter(text);
     return { path, serverRelativeUrl: url, frontmatter: data, body, etag };
   }
