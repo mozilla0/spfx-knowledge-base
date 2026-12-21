@@ -5,6 +5,15 @@ import styles from './KnowledgeBase.module.scss';
 import type { IFrontmatter, IKbPage } from '../../../shared/types';
 import { renderMarkdown, countWords } from '../../../shared/markdown';
 import { joinPath, slugify } from '../../../shared/paths';
+import {
+  MAX_UPLOAD_BYTES,
+  encodeUrlPath,
+  isImageFile,
+  markdownForUpload,
+  uniqueId,
+  uploadPlaceholder,
+  uploadTargetPath
+} from '../../../shared/uploads';
 import { ConflictError, ExistsError, type KbService } from '../services/KbService';
 import { calloutLabels, fmt, resolveWiki, type IKbIndex } from './util';
 
@@ -59,6 +68,9 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | undefined>();
   const textRef = React.useRef<HTMLTextAreaElement>(null);
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = React.useState(0);
+  const [dragOver, setDragOver] = React.useState(false);
 
   React.useEffect(() => {
     if (!path) return;
@@ -116,6 +128,85 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
       ta.focus();
       ta.setSelectionRange(start + before.length, start + before.length + selected.length);
     }, 0);
+  };
+
+  /**
+   * Dateien hochladen wie bei GitHub: Platzhalter an der Cursorposition einfügen,
+   * Datei nach _assets/uploads/ hochladen und den Platzhalter durch Markdown ersetzen.
+   */
+  const uploadFiles = (files: File[]): void => {
+    if (files.length === 0) return;
+    const ta = textRef.current;
+    const start = ta ? ta.selectionStart : body.length;
+    const end = ta ? ta.selectionEnd : body.length;
+    const errors: string[] = [];
+    const jobs: { file: File; id: string; placeholder: string; image: boolean }[] = [];
+    for (const file of files) {
+      if (file.size > MAX_UPLOAD_BYTES) {
+        errors.push(fmt(strings.UploadTooLarge, file.name));
+        continue;
+      }
+      const image = isImageFile(file.name, file.type);
+      const name = file.name || (image ? 'bild.png' : 'datei');
+      const id = uniqueId();
+      jobs.push({ file, id, placeholder: uploadPlaceholder(name, id, image), image });
+    }
+    if (errors.length) setError(errors.join(' '));
+    if (jobs.length === 0) return;
+
+    const inserted = jobs.map((j) => j.placeholder).join('\n');
+    const prefix = start > 0 && body[start - 1] !== '\n' ? '\n' : '';
+    setBody((prev) => prev.slice(0, start) + prefix + inserted + '\n' + prev.slice(end));
+    setUploading((n) => n + jobs.length);
+
+    for (const job of jobs) {
+      const name = job.file.name || (job.image ? 'bild.png' : 'datei');
+      const target = uploadTargetPath(name, new Date(), job.id);
+      job.file
+        .arrayBuffer()
+        .then((data) => service.upload(target, data, false))
+        .then(
+          () => {
+            const url = encodeUrlPath(`${service.libraryUrl}/${target}`);
+            setBody((prev) => prev.replace(job.placeholder, markdownForUpload(name, url, job.image)));
+          },
+          (e: Error) => {
+            setBody((prev) => prev.replace(job.placeholder + '\n', '').replace(job.placeholder, ''));
+            setError(fmt(strings.UploadFailed, `${name}: ${e.message}`));
+          }
+        )
+        .finally(() => setUploading((n) => n - 1));
+    }
+  };
+
+  const hasFiles = (e: React.DragEvent): boolean => Array.from(e.dataTransfer.types).indexOf('Files') >= 0;
+
+  const onDragOver = (e: React.DragEvent<HTMLElement>): void => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    if (!dragOver) setDragOver(true);
+  };
+
+  const onDrop = (e: React.DragEvent<HTMLTextAreaElement>): void => {
+    setDragOver(false);
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    const ta = textRef.current;
+    // Cursor an die Drop-Position setzen, wo der Browser es unterstützt
+    const doc = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offset: number } | null };
+    if (ta && doc.caretPositionFromPoint) {
+      const pos = doc.caretPositionFromPoint(e.clientX, e.clientY);
+      if (pos) ta.setSelectionRange(pos.offset, pos.offset);
+    }
+    uploadFiles(Array.from(e.dataTransfer.files));
+  };
+
+  const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>): void => {
+    const files = Array.from(e.clipboardData.files);
+    if (files.length === 0) return;
+    e.preventDefault();
+    uploadFiles(files);
   };
 
   const save = async (): Promise<void> => {
@@ -178,7 +269,7 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
           maxLength={500}
         />
         <DefaultButton text={strings.Cancel} onClick={() => window.history.back()} disabled={saving} />
-        <PrimaryButton onClick={() => save()} disabled={saving}>
+        <PrimaryButton onClick={() => save()} disabled={saving || uploading > 0}>
           {saving ? <Spinner size={SpinnerSize.xSmall} label={strings.Saving} labelPosition="right" /> : strings.Save}
         </PrimaryButton>
       </div>
@@ -216,6 +307,30 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
             {s.label}
           </button>
         ))}
+        <button
+          type="button"
+          className={styles.toolButton}
+          title={strings.TbImage}
+          aria-label={strings.TbImage}
+          onClick={() => fileRef.current?.click()}
+          disabled={mode === 'preview'}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+            <circle cx="5.5" cy="6" r="1.3" />
+            <path d="M2 12l3.8-3.8 2.7 2.7 2-2 3.5 3.5" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          multiple
+          hidden
+          onChange={(e) => {
+            uploadFiles(Array.from(e.target.files ?? []));
+            e.target.value = '';
+          }}
+        />
         <span className={styles.toolbarSpacer} />
         <div role="group" aria-label="Ansicht" className={styles.segmented}>
           {(['markdown', 'split', 'preview'] as Mode[]).map((m) => (
@@ -232,12 +347,33 @@ export const Editor: React.FC<IEditorProps> = ({ service, index, libraryTitle, p
             <div className={styles.paneTitle}>{strings.SourceLabel}</div>
             <textarea
               ref={textRef}
-              className={styles.textarea}
+              className={`${styles.textarea} ${dragOver ? styles.textareaDrop : ''}`}
               value={body}
               spellCheck
               onChange={(e) => setBody(e.target.value)}
               onKeyDown={onKeyDown}
+              onDragOver={onDragOver}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={onDrop}
+              onPaste={onPaste}
             />
+            <div className={styles.dropHint}>
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
+                <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+                <circle cx="5.5" cy="6" r="1.3" />
+                <path d="M2 12l3.8-3.8 2.7 2.7 2-2 3.5 3.5" strokeLinejoin="round" />
+              </svg>
+              {uploading > 0 ? (
+                <span>{fmt(strings.UploadingCount, uploading)}</span>
+              ) : (
+                <span>
+                  {strings.UploadHint}{' '}
+                  <button type="button" className={styles.linkButton} onClick={() => fileRef.current?.click()}>
+                    {strings.UploadSelect}
+                  </button>
+                </span>
+              )}
+            </div>
           </section>
         )}
         {mode !== 'markdown' && (

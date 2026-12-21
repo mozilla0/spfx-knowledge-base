@@ -1,4 +1,4 @@
-import { joinPath, slugify, uniqueName, dirname, relativePath, basename } from '../paths';
+import { joinPath, slugify, uniqueName, dirname, relativePath } from '../paths';
 import { serializeFrontmatter } from '../frontmatter';
 import { confluenceHtmlToMarkdown } from './convert';
 
@@ -99,16 +99,4 @@ export function convertAll(pages: IImportPage[], opts: IConvertAllOptions): IAtt
   return Array.from(attachments.values());
 }
 
-export function safeFileName(name: string): string {
-  const base = basename(name.split('?')[0]);
-  let decoded = base;
-  try {
-    decoded = decodeURIComponent(base);
-  } catch {
-    // unverändert
-  }
-  const dot = decoded.lastIndexOf('.');
-  const stem = dot > 0 ? decoded.slice(0, dot) : decoded;
-  const ext = dot > 0 ? decoded.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, '') : '';
-  return ext ? `${slugify(stem)}.${ext}` : slugify(stem);
-}
+export { safeFileName } from '../paths';

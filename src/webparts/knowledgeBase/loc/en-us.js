@@ -131,6 +131,12 @@ define([], function() {
     "DemoHint": "Creates 12 sample pages in folders (getting started, M365, runbooks) – including an image, callouts, code and a page with two versions to try the comparison. Existing files are not overwritten.",
     "DemoProgress": "{0} of {1} files created",
     "DemoNote": "Sample content",
+    "TbImage": "Insert image or file",
+    "UploadHint": "Drag files here, paste (Ctrl+V) or",
+    "UploadSelect": "select",
+    "UploadingCount": "Uploading {0} file(s) …",
+    "UploadFailed": "Upload failed: {0}",
+    "UploadTooLarge": "{0} is larger than 25 MB and was not uploaded.",
     "NoEditPermission": "You don't have permission to edit pages."
   };
 });

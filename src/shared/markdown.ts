@@ -153,6 +153,12 @@ export function renderMarkdown(md: string, ctx: IRenderContext, labels: Record<s
   root.querySelectorAll('img[src]').forEach((img) => {
     const src = img.getAttribute('src') ?? '';
     img.setAttribute('loading', 'lazy');
+    if (src.startsWith('#')) {
+      // Platzhalter während des Hochladens
+      img.removeAttribute('src');
+      img.classList.add('kb-uploading');
+      return;
+    }
     if (!src || /^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith('/')) return;
     img.setAttribute('src', encodeServerPath(`${ctx.libraryUrl}/${resolveRelative(baseDir, decodeURIComponent(src))}`));
   });

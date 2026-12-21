@@ -130,6 +130,12 @@ declare interface IKnowledgeBaseWebPartStrings {
   DemoHint: string;
   DemoProgress: string;
   DemoNote: string;
+  TbImage: string;
+  UploadHint: string;
+  UploadSelect: string;
+  UploadingCount: string;
+  UploadFailed: string;
+  UploadTooLarge: string;
   NoEditPermission: string;
 }
 

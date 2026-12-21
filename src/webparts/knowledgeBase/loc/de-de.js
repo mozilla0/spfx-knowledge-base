@@ -131,6 +131,12 @@ define([], function() {
     "DemoHint": "Legt 12 Beispielseiten in Ordnern an (Erste Schritte, M365, Runbooks) – inklusive Bild, Hinweisboxen, Code und einer Seite mit zwei Versionen zum Ausprobieren des Vergleichs. Bestehende Dateien werden nicht überschrieben.",
     "DemoProgress": "{0} von {1} Dateien angelegt",
     "DemoNote": "Beispielinhalt",
+    "TbImage": "Bild oder Datei einfügen",
+    "UploadHint": "Bilder und Dateien hierher ziehen, einfügen (Ctrl+V) oder",
+    "UploadSelect": "auswählen",
+    "UploadingCount": "{0} Datei(en) werden hochgeladen …",
+    "UploadFailed": "Hochladen fehlgeschlagen: {0}",
+    "UploadTooLarge": "{0} ist grösser als 25 MB und wurde nicht hochgeladen.",
     "NoEditPermission": "Du hast keine Berechtigung, Seiten zu bearbeiten."
   };
 });

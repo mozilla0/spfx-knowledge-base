@@ -71,3 +71,18 @@ export function uniqueName(name: string, used: Set<string>): string {
   used.add(candidate);
   return candidate;
 }
+
+/** Dateiname für die Ablage: Kleinbuchstaben, ohne Umlaute und Sonderzeichen, Endung bleibt. */
+export function safeFileName(name: string): string {
+  const base = basename(name.split('?')[0]);
+  let decoded = base;
+  try {
+    decoded = decodeURIComponent(base);
+  } catch {
+    // unverändert
+  }
+  const dot = decoded.lastIndexOf('.');
+  const stem = dot > 0 ? decoded.slice(0, dot) : decoded;
+  const ext = dot > 0 ? decoded.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+  return ext ? `${slugify(stem)}.${ext}` : slugify(stem);
+}

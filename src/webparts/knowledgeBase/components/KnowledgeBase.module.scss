@@ -536,6 +536,14 @@ $mono: 'Cascadia Code', Consolas, 'Courier New', monospace;
     mark {
       background: #FFF4CE;
     }
+
+    img.kb-uploading {
+      display: inline-block;
+      width: 220px;
+      height: 120px;
+      background: repeating-linear-gradient(135deg, #F3F2F1 0 10px, #EDEBE9 10px 20px);
+      border: 1px dashed #C8C6C4;
+    }
   }
 }
 
@@ -686,6 +694,27 @@ $mono: 'Cascadia Code', Consolas, 'Courier New', monospace;
 
   &:focus {
     outline: none;
+  }
+}
+
+.textareaDrop {
+  outline: 2px dashed $primary !important;
+  outline-offset: -6px;
+  background: $primaryLight;
+}
+
+.dropHint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-top: 1px dashed $border;
+  font-size: 12px;
+  color: $textSub;
+  background: $bgSoft;
+
+  .linkButton {
+    font-size: 12px;
   }
 }
 

@@ -129,3 +129,19 @@ test('Beispielinhalte: gültige Pfade, Frontmatter und aufgelöste Wiki-Links', 
     }
   }
 });
+
+test('Uploads: Zielpfad, Markdown und Platzhalter', async () => {
+  const u = await import('../../src/shared/uploads');
+  const { safeFileName } = await import('../../src/shared/paths');
+  assert.equal(safeFileName('Bildschirmfoto 2026-12-21 um 08.55.12.PNG'), 'bildschirmfoto-2026-12-21-um-08-55-12.png');
+  assert.equal(u.uploadTargetPath('Übersicht Netz.png', new Date(2026, 11, 21), 'abc'), '_assets/uploads/2026/12/abc-uebersicht-netz.png');
+  assert.ok(u.isImageFile('x.JPG'));
+  assert.ok(u.isImageFile('image', 'image/png'));
+  assert.ok(!u.isImageFile('handbuch.pdf', 'application/pdf'));
+  assert.equal(u.encodeUrlPath('/sites/it/KB Inhalte/_assets/a b.png'), '/sites/it/KB%20Inhalte/_assets/a%20b.png');
+  assert.equal(u.markdownForUpload('Netz [neu].png', '/x/n.png', true), '![Netz neu](/x/n.png)');
+  assert.equal(u.markdownForUpload('handbuch.pdf', '/x/h.pdf', false), '[handbuch.pdf](/x/h.pdf)');
+  const ph = u.uploadPlaceholder('a.png', 'id1', true);
+  assert.equal(ph, '![Wird hochgeladen: a.png …](#upload-id1)');
+  assert.notEqual(ph, u.uploadPlaceholder('a.png', 'id2', true));
+});

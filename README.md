@@ -23,6 +23,7 @@ Gelesen und geschrieben wird ausschliesslich über die SharePoint-REST-API im Ko
 - **Links:** relative Links auf `.md`-Dateien und `[[Wiki-Links]]` (Titel oder Dateiname) werden zu Seitenlinks; defekte Links sind markiert. Bilder mit relativem Pfad werden aus der Bibliothek geladen.
 - **Editor** mit Werkzeugleiste, geteilter Ansicht und Live-Vorschau. Speichern mit ETag-Prüfung (keine stillen Überschreibungen), `Ctrl+S`. Der Titel wird zusätzlich in die Spalte «Titel» geschrieben.
 - **Versionsverlauf** aus der Versionierung der Bibliothek: Liste mit Datum, Autor und Änderungsnotiz, Vergleich zweier beliebiger Versionen (nebeneinander, zeilenweise oder formatiert, inkl. geänderter Frontmatter-Eigenschaften) und Wiederherstellen einer älteren Version.
+- **Bilder und Dateien** wie bei GitHub: in den Editor ziehen, mit Ctrl+V einfügen (z. B. Screenshots) oder über die Werkzeugleiste auswählen. Während des Hochladens steht ein Platzhalter im Text, danach der fertige Markdown-Link.
 - **Änderungsnotiz** beim Speichern (optional), gespeichert in der Spalte «Änderungsnotiz» (`KbChangeNote`).
 - **Suche** über die SharePoint-Suche (auf die Bibliothek und `.md` eingeschränkt) mit Fallback auf Titel und Pfade, solange noch nicht indexiert ist.
 - **Confluence-Import** direkt im Webpart aus dem HTML-Export (ZIP) oder per Kommandozeile über die REST API v2.
@@ -74,6 +75,16 @@ Microsoft baut mit der *SharePoint Knowledge Base* (Frontier-Vorschau) auf dasse
 - Der Microsoft-Import kopiert **keine** Bilder, auf die per relativem Pfad verwiesen wird. Der Confluence-Import dieser Lösung legt Bilder deshalb in `_assets/` ab und verlinkt sie mit **absolutem, serverrelativem URL** – die Bilder funktionieren so auch nach einem Import.
 - Das Frontmatter beschränkt sich auf wenige, neutrale Felder.
 - Nicht dokumentiert ist bisher, ob die Microsoft-KB per REST/Graph lesbar ist und welches Frontmatter-Schema sie genau nutzt. Ob das Webpart eine Microsoft-KB direkt lesen kann, muss in einem Frontier-Tenant getestet werden.
+
+## Bilder und Dateien
+
+Im Editor gibt es drei Wege, wie bei GitHub:
+
+- **Drag & Drop** von Bildern oder Dateien in das Markdown-Feld (an die Stelle, an der man loslässt),
+- **Einfügen** mit Ctrl+V, z. B. Screenshots aus der Zwischenablage,
+- **Auswählen** über das Bild-Symbol in der Werkzeugleiste oder den Link unter dem Textfeld.
+
+Bilder werden als `![Name](URL)` eingebettet, andere Dateien (PDF, Word …) als Link. Abgelegt wird unter `_assets/uploads/<Jahr>/<Monat>/` mit eindeutigem Dateinamen und **absolutem, serverrelativem URL** – damit bleiben die Bilder auch beim Microsoft-Import erhalten. Maximal 25 MB pro Datei; Speichern ist erst möglich, wenn alle Uploads fertig sind.
 
 ## Versionierung
 
@@ -154,7 +165,7 @@ Das Paket liegt danach unter `sharepoint/solution/spfx-knowledge-base.sppkg`.
 Das fertige Paket gibt es unter [Releases](https://github.com/mozilla0/spfx-knowledge-base/releases) – `spfx-knowledge-base.sppkg` herunterladen und in den App-Katalog hochladen. Für ein neues Release unter *Releases › Draft a new release* einen Tag `v<Version>` anlegen und veröffentlichen (Version muss zu `package.json` passen). Eine GitHub Action baut dann das Paket und hängt `spfx-knowledge-base.sppkg` automatisch an.
 
 ```bash
-gh release create v0.3.2 --title "Wissenswerk v0.3.2" --generate-notes
+gh release create v0.4.0 --title "Wissenswerk v0.4.0" --generate-notes
 ```
 
 ```powershell
@@ -170,7 +181,7 @@ Bearbeiten, Neue Seite und Import erscheinen nur für Benutzer, die in der Bibli
 
 - Die Navigation nutzt den URL-Hash (`#/kb/…`); pro Seite sollte nur ein Exemplar des Webparts stehen.
 - Umbenennen und Verschieben von Seiten passt Links anderer Seiten noch nicht an.
-- Noch offen: «Verlinkt von» (Backlinks), Mermaid-Diagramme, Bilder per Drag & Drop im Editor, Sortierung über `order` im Frontmatter, Entwürfe über Nebenversionen (veröffentlicht wird erst mit Hauptversion).
+- Noch offen: «Verlinkt von» (Backlinks), Mermaid-Diagramme, Aufräumen nicht mehr verwendeter Uploads, Sortierung über `order` im Frontmatter, Entwürfe über Nebenversionen (veröffentlicht wird erst mit Hauptversion).
 
 ## Lizenz
 
