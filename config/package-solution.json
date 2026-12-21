@@ -1,9 +1,9 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
   "solution": {
-    "name": "Wissenswerk – Markdown-Wissensdatenbank",
+    "name": "Wissenswerk",
     "id": "892ba9d6-1acf-4980-b0f0-00ec3e9da51c",
-    "version": "0.3.1.0",
+    "version": "0.3.2.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "developer": {
@@ -27,9 +27,9 @@
     "features": [
       {
         "title": "Wissenswerk",
-        "description": "Webpart Wissenswerk – Markdown-Wissensdatenbank",
+        "description": "Webpart Wissenswerk - Markdown-Wissensdatenbank",
         "id": "f754f21c-ba87-4a10-a65a-390ce0716966",
-        "version": "0.3.1.0"
+        "version": "0.3.2.0"
       }
     ]
   },
