@@ -7,6 +7,7 @@ import { DEMO_FILES, demoContent, demoUpdateContent } from '../../../shared/demo
 import { parseFrontmatter } from '../../../shared/frontmatter';
 import { basename } from '../../../shared/paths';
 import { fmt } from './util';
+import { encodeUrlPath } from '../../../shared/uploads';
 
 export interface IDemoInstallerProps {
   service: KbService;
@@ -21,7 +22,8 @@ export const DemoInstaller: React.FC<IDemoInstallerProps> = ({ service, canEdit,
   const total = DEMO_FILES.length;
 
   const install = async (): Promise<void> => {
-    const assets = `${service.libraryUrl}/_assets/demo`;
+    // Kodiert, damit Bibliotheksnamen mit Leerzeichen (z. B. «Freigegebene Dokumente») funktionieren
+    const assets = encodeUrlPath(`${service.libraryUrl}/_assets/demo`);
     const errs: string[] = [];
     let count = 0;
     setDone(0);

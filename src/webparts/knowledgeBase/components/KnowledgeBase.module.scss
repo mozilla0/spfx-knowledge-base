@@ -159,7 +159,68 @@ $mono: 'Cascadia Code', Consolas, 'Courier New', monospace;
 }
 
 .quickSearch {
-  flex: 0 1 260px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.quickSearchOpen {
+  border-color: $borderStrong;
+  background: $bg;
+
+  &:focus-within {
+    border-color: $primary;
+    box-shadow: 0 0 0 1px $primary;
+  }
+
+  .searchField {
+    width: 240px;
+    padding: 0 10px 0 2px;
+    opacity: 1;
+  }
+}
+
+.searchToggle {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 30px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: $text;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background: $bgSoft;
+    color: $primary;
+  }
+}
+
+.searchField {
+  width: 0;
+  padding: 0;
+  opacity: 0;
+  height: 30px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  color: $text;
+  transition: width 0.2s ease, opacity 0.15s, padding 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quickSearch,
+  .searchField {
+    transition: none;
+  }
 }
 
 // Grundlayout

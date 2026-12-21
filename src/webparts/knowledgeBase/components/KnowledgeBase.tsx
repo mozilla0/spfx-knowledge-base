@@ -43,6 +43,13 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
   const [canEdit, setCanEdit] = React.useState(false);
   const [reload, setReload] = React.useState(0);
   const [query, setQuery] = React.useState('');
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  const searchRef = React.useRef<HTMLInputElement>(null);
+
+  // Suchfeld fokussieren, sobald es aufgeklappt ist
+  React.useEffect(() => {
+    if (searchOpen) searchRef.current?.focus();
+  }, [searchOpen]);
 
   React.useEffect(() => {
     if (!service) return;
@@ -157,13 +164,47 @@ export default function KnowledgeBase(props: IKnowledgeBaseProps): React.ReactEl
             </>
           )}
         </nav>
-        <form className={styles.quickSearch} role="search" onSubmit={submitSearch}>
+        <form
+          className={`${styles.quickSearch} ${searchOpen ? styles.quickSearchOpen : ''}`}
+          role="search"
+          onSubmit={submitSearch}
+        >
+          <button
+            type={searchOpen ? 'submit' : 'button'}
+            className={styles.searchToggle}
+            aria-label={strings.Search}
+            title={strings.Search}
+            aria-expanded={searchOpen}
+            onClick={(e) => {
+              if (!searchOpen) {
+                e.preventDefault();
+                setSearchOpen(true);
+              }
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <circle cx="6.8" cy="6.8" r="4.8" />
+              <path d="M10.4 10.4 14.5 14.5" />
+            </svg>
+          </button>
           <input
+            ref={searchRef}
             aria-label={strings.SearchPlaceholder}
             placeholder={strings.SearchPlaceholder}
-            className={styles.input}
+            className={styles.searchField}
             value={query}
+            tabIndex={searchOpen ? 0 : -1}
+            aria-hidden={!searchOpen}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                setQuery('');
+                setSearchOpen(false);
+              }
+            }}
+            onBlur={() => {
+              if (!query.trim()) setSearchOpen(false);
+            }}
           />
         </form>
         {canEdit && !isEditing && (
