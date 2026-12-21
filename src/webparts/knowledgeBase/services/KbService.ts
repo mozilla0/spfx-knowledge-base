@@ -434,8 +434,9 @@ export class KbService {
     const url =
       `${this._webUrl}/_api/search/query?querytext='${q(text)}'` +
       `&selectproperties='Title,Path,HitHighlightedSummary,LastModifiedTime,FileName'&rowlimit=50&trimduplicates=false`;
+    // Die Such-API antwortet auf den von SPFx gesetzten Header «OData-Version: 4.0» mit «Unbekannter Fehler», daher 3.0
     const res = await this._check(
-      await this._http.get(url, SPHttpClient.configurations.v1, { headers: { Accept: NOMETA } })
+      await this._http.get(url, SPHttpClient.configurations.v1, { headers: { Accept: NOMETA, 'odata-version': '3.0' } })
     );
     const json = (await res.json()) as {
       PrimaryQueryResult?: { RelevantResults?: { Table?: { Rows?: { Cells: { Key: string; Value: string | null }[] }[] } } };
@@ -445,7 +446,12 @@ export class KbService {
     const hits: ISearchHit[] = [];
     for (const row of rows) {
       const cell = (k: string): string => row.Cells.find((c) => c.Key === k)?.Value ?? '';
-      const full = decodeURI(cell('Path'));
+      let full = cell('Path');
+      try {
+        full = decodeURI(full);
+      } catch {
+        // Pfad bleibt unverändert
+      }
       if (!full.startsWith(prefix)) continue;
       const path = full.slice(prefix.length);
       const summary = cell('HitHighlightedSummary')

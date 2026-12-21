@@ -3,7 +3,7 @@
   "solution": {
     "name": "Wissenswerk",
     "id": "892ba9d6-1acf-4980-b0f0-00ec3e9da51c",
-    "version": "0.7.1.0",
+    "version": "0.7.2.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "developer": {
@@ -29,7 +29,7 @@
         "title": "Wissenswerk",
         "description": "Webpart Wissenswerk - Markdown-Wissensdatenbank",
         "id": "f754f21c-ba87-4a10-a65a-390ce0716966",
-        "version": "0.7.1.0"
+        "version": "0.7.2.0"
       }
     ],
     "iconPath": "images/wissenswerk-icon.png"
