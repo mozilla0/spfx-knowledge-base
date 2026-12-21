@@ -165,7 +165,7 @@ Das Paket liegt danach unter `sharepoint/solution/spfx-knowledge-base.sppkg`.
 Das fertige Paket gibt es unter [Releases](https://github.com/mozilla0/spfx-knowledge-base/releases) – `spfx-knowledge-base.sppkg` herunterladen und in den App-Katalog hochladen. Für ein neues Release unter *Releases › Draft a new release* einen Tag `v<Version>` anlegen und veröffentlichen (Version muss zu `package.json` passen). Eine GitHub Action baut dann das Paket und hängt `spfx-knowledge-base.sppkg` automatisch an.
 
 ```bash
-gh release create v0.4.2 --title "Wissenswerk v0.4.2" --generate-notes
+gh release create v0.4.4 --title "Wissenswerk v0.4.4" --generate-notes
 ```
 
 ```powershell
@@ -182,6 +182,10 @@ Bearbeiten, Neue Seite und Import erscheinen nur für Benutzer, die in der Bibli
 - Die Navigation nutzt den URL-Hash (`#/kb/…`); pro Seite sollte nur ein Exemplar des Webparts stehen.
 - Umbenennen und Verschieben von Seiten passt Links anderer Seiten noch nicht an.
 - Noch offen: «Verlinkt von» (Backlinks), Mermaid-Diagramme, Aufräumen nicht mehr verwendeter Uploads, Sortierung über `order` im Frontmatter, Entwürfe über Nebenversionen (veröffentlicht wird erst mit Hauptversion).
+
+## Datenschutz
+
+Wissenswerk speichert keine Daten ausserhalb des eigenen Microsoft-365-Tenants. Alle Inhalte liegen in der gewählten SharePoint-Bibliothek; das Webpart greift nur über die SharePoint-REST-API im Kontext des angemeldeten Benutzers darauf zu. Es gibt keine Telemetrie und keine Verbindungen zu Drittanbietern.
 
 ## Lizenz
 

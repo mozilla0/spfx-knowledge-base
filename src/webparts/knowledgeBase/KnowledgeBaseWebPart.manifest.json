@@ -18,8 +18,8 @@
     "group": { "default": "Advanced", "de-de": "Erweitert" },
     "title": { "default": "Wissenswerk", "de-de": "Wissenswerk" },
     "description": {
-      "default": "Shows nested Markdown files from a document library as a knowledge base, with editor, search and Confluence import.",
-      "de-de": "Zeigt verschachtelte Markdown-Dateien aus einer Dokumentbibliothek als Wissensdatenbank – mit Editor, Suche und Confluence-Import."
+      "default": "Markdown knowledge base on SharePoint with editor, search and import",
+      "de-de": "Markdown-Wissensdatenbank in SharePoint mit Editor, Suche und Import"
     },
     "officeFabricIconFontName": "KnowledgeArticle",
     "properties": {
